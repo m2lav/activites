@@ -212,3 +212,22 @@ iOS, lui seul sait installer une application). Bouton Partager → faire défile
 Lot 4 : le reste du catalogue (lecture, logique, labyrinthes, tangram, mémoire,
 nœuds, scoutisme, Montessori). Lot 5 : assets définitifs, déclinaison par
 univers, musiques et finition.
+
+## Règles ajoutées avec la version 14
+
+- **Un exercice n'a qu'une réponse juste.** `outils/controle.html` monte les
+  jeux et vérifie aussi leurs réponses : sudoku à solution unique, propositions
+  distinctes, règles qui ne contiennent jamais le mot attendu, enchaînement des
+  séances. À lancer avant chaque livraison ; tout doit être vert.
+- **Un appui compte une fois.** Le verrou vit dans `ui/retour.js`.
+- **On n'interrompt jamais une partie.** L'ancien garde-fou de durée a disparu :
+  seule une absence de trois minutes, une fois le temps écoulé, conclut un jeu.
+- **Un niveau par jeu.** La clé `jeu:<id>` prime sur le niveau de la famille,
+  qui ne sert plus que de point de départ.
+- **Pas de répétition.** `activities/tirage.js` pioche parmi ce qui n'a pas été
+  vu depuis le plus longtemps, d'une séance à l'autre.
+- **Une consigne se comprend sans lire ni entendre.** `ui/demonstrations.js`
+  montre le geste. Toute activité ouverte aux quatre ans et moins en exige une.
+- **Un français soigné.** Tutoiement et inversion pour l'enfant (« Que veux-tu
+  faire ? »), vouvoiement dans l'espace parent. `ui/typographie.js` pose les
+  apostrophes et les espaces insécables à l'affichage.

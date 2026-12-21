@@ -16,6 +16,7 @@ import * as audio from '../core/audio.js';
 import * as anim from '../core/anim.js';
 import * as retour from '../ui/retour.js';
 import { creerMinuterie } from './minuterie.js';
+import { melanger, piocher, tirer } from './tirage.js';
 
 export const meta = {
   id: 'lecture',
@@ -25,26 +26,44 @@ export const meta = {
   domaine: "francais",
   ages: [5, 10],
   duree: 85,
-  consigne: "Trouve le mot qui va avec l'image."
+  consigne: 'Trouve le mot qui correspond à l’image.'
 };
 
-const MOTS = [
-  { m: 'CLE', i: '🔑' }, { m: 'FEU', i: '🔥' }, { m: 'ROI', i: '👑' },
-  { m: 'CHAT', i: '🐱' }, { m: 'LUNE', i: '🌙' }, { m: 'VELO', i: '🚲' },
-  { m: 'OURS', i: '🐻' }, { m: 'NUIT', i: '🌛' },
-  { m: 'POMME', i: '🍎' }, { m: 'FLEUR', i: '🌸' }, { m: 'CHIEN', i: '🐶' },
-  { m: 'ARBRE', i: '🌳' }, { m: 'TRAIN', i: '🚂' }, { m: 'LIVRE', i: '📖' },
-  { m: 'NUAGE', i: '☁️' },
-  { m: 'BATEAU', i: '⛵' }, { m: 'MAISON', i: '🏠' }, { m: 'SOLEIL', i: '☀️' },
-  { m: 'GATEAU', i: '🍰' }, { m: 'ETOILE', i: '⭐' },
-  { m: 'POISSON', i: '🐟' }, { m: 'CHATEAU', i: '🏰' }, { m: 'MONTAGNE', i: '⛰️' }
-];
+/*
+   Les accents sont écrits : ces mots sont des modèles d'orthographe, et
+   « GATEAU » ou « VELO » apprenaient à mal écrire. Chaque image ne désigne
+   qu'un seul mot : « nuit » a disparu, sa lune se confondait avec « lune », de
+   même que « roi », représenté par une couronne.
 
-const piocher = (l) => l[Math.floor(Math.random() * l.length)];
+   `autres` : les mots que l'on forme avec les mêmes lettres. Sans image, ils
+   sont justes eux aussi ; avec l'image, on explique pourquoi ce n'est pas eux.
+*/
+export const MOTS = [
+  { m: 'CLÉ', i: '🔑' }, { m: 'FEU', i: '🔥' }, { m: 'COQ', i: '🐓' }, { m: 'ŒUF', i: '🥚' },
+  { m: 'CHAT', i: '🐱' }, { m: 'LUNE', i: '🌙' }, { m: 'VÉLO', i: '🚲' }, { m: 'LOUP', i: '🐺' },
+  { m: 'OURS', i: '🐻' }, { m: 'LION', i: '🦁', autres: ['LOIN'] }, { m: 'PAIN', i: '🥖' },
+  { m: 'MAIN', i: '✋' }, { m: 'ROBE', i: '👗' },
+  { m: 'POMME', i: '🍎' }, { m: 'FLEUR', i: '🌸' }, { m: 'CHIEN', i: '🐶', autres: ['NICHE', 'CHINE'] },
+  { m: 'ARBRE', i: '🌳', autres: ['BARRE'] }, { m: 'TRAIN', i: '🚂', autres: ['RIANT', 'TIRAN'] },
+  { m: 'LIVRE', i: '📖' }, { m: 'NUAGE', i: '☁️' }, { m: 'TIGRE', i: '🐯' },
+  { m: 'SINGE', i: '🐵', autres: ['SIGNE'] }, { m: 'FUSÉE', i: '🚀' }, { m: 'AVION', i: '✈️' },
+  { m: 'TENTE', i: '⛺', autres: ['NETTE'] }, { m: 'LAPIN', i: '🐰', autres: ['ALPIN'] },
+  { m: 'POULE', i: '🐔', autres: ['LOUPE'] }, { m: 'SAPIN', i: '🎄' }, { m: 'VACHE', i: '🐮' },
+  { m: 'BATEAU', i: '⛵' }, { m: 'MAISON', i: '🏠', autres: ['AIMONS'] }, { m: 'SOLEIL', i: '☀️' },
+  { m: 'GÂTEAU', i: '🎂' }, { m: 'ÉTOILE', i: '⭐' }, { m: 'CAMION', i: '🚚' }, { m: 'CITRON', i: '🍋' },
+  { m: 'BANANE', i: '🍌' }, { m: 'TORTUE', i: '🐢' }, { m: 'RENARD', i: '🦊' }, { m: 'CANARD', i: '🦆' },
+  { m: 'TOMATE', i: '🍅' }, { m: 'FRAISE', i: '🍓' }, { m: 'COCHON', i: '🐷' },
+  { m: 'DRAGON', i: '🐉', autres: ['GRONDA'] }, { m: 'BALLON', i: '🎈' },
+  { m: 'POISSON', i: '🐟' }, { m: 'CHÂTEAU', i: '🏰' }, { m: 'ABEILLE', i: '🐝' },
+  { m: 'GUITARE', i: '🎸' }, { m: 'CAROTTE', i: '🥕' }, { m: 'VOITURE', i: '🚗' }, { m: 'BALEINE', i: '🐳' },
+  { m: 'MONTAGNE', i: '⛰️' }, { m: 'ESCARGOT', i: '🐌' }, { m: 'PAPILLON', i: '🦋' },
+  { m: 'COURONNE', i: '👑' }, { m: 'ÉLÉPHANT', i: '🐘' },
+  { m: 'CROCODILE', i: '🐊' }, { m: 'PARAPLUIE', i: '☂️' }, { m: 'CHAMPIGNON', i: '🍄' }
+];
 
 /** Longueur maximale des mots proposés à ce niveau. */
 function plafond(niveau) {
-  return [4, 4, 5, 5, 5, 6, 6, 7, 8, 8][Math.min(10, Math.max(1, Math.round(niveau))) - 1];
+  return [4, 4, 5, 5, 5, 6, 6, 7, 8, 10][Math.min(10, Math.max(1, Math.round(niveau))) - 1];
 }
 
 function corpus(niveau) {
@@ -55,14 +74,14 @@ function corpus(niveau) {
 
 export function apercu(niveau) {
   const n = Math.min(10, Math.max(1, Math.round(niveau)));
-  if (n <= 3) return 'image → mot à reconnaître';
-  if (n <= 6) return 'mot à reconstituer, avec l’image';
-  return 'mot à reconstituer, sans l’image';
+  if (n <= 3) return 'un mot à reconnaître';
+  if (n <= 6) return 'un mot à reconstituer, avec l’image';
+  return 'un mot à reconstituer, sans l’image';
 }
 
 const CONSIGNES = {
-  reconnaitre: 'Trouve le mot qui va avec l’image.',
-  avecImage: 'Remets les lettres dans l’ordre. L’image t’aide.',
+  reconnaitre: 'Trouve le mot qui correspond à l’image.',
+  avecImage: 'Remets les lettres dans l’ordre : l’image t’aidera.',
   sansImage: 'Remets les lettres dans l’ordre pour former un mot.'
 };
 
@@ -118,7 +137,7 @@ export function monter(conteneur, exercice, ctx) {
 
   function reconnaitre(niveau) {
     const liste = corpus(niveau);
-    const bon = piocher(liste);
+    const bon = tirer('mots', liste, (x) => x.m);
     const options = new Set([bon.m]);
     while (options.size < 3 && options.size < liste.length) options.add(piocher(liste).m);
 
@@ -132,10 +151,11 @@ export function monter(conteneur, exercice, ctx) {
           fontFamily: 'var(--u-police-titre)', fontWeight: '800',
           fontSize: 'clamp(22px, 3.2vw, 34px)', letterSpacing: '.08em'
         }
-      }, mot);
+        // Dès le niveau 3, les mots s'affichent en minuscules, comme dans un livre.
+      }, niveau >= 3 ? mot.toLowerCase() : mot);
       b.addEventListener('pointerdown', () => {
         if (mot === bon.m) gagne(b);
-        else rate(b, () => { message.textContent = `C’était ${bon.m}.`; });
+        else rate(b, () => { message.textContent = `Le mot était « ${bon.m} ».`; });
       });
       return b;
     }));
@@ -146,8 +166,10 @@ export function monter(conteneur, exercice, ctx) {
   /* ---- Palier 2 : reconstituer le mot -------------------------------- */
 
   function reconstituer(niveau, avecImage) {
-    const bon = piocher(corpus(niveau));
-    const lettres = [...bon.m].sort(() => Math.random() - 0.5);
+    const bon = tirer('mots', corpus(niveau).filter((x) => x.m.length > 2), (x) => x.m);
+    // Mélangées pour de vrai : jamais le mot déjà écrit dans l'ordre.
+    let lettres = melanger([...bon.m]);
+    for (let i = 0; i < 20 && lettres.join('') === bon.m; i++) lettres = melanger([...bon.m]);
     const saisie = [];
 
     image.textContent = avecImage ? bon.i : '';
@@ -206,17 +228,28 @@ export function monter(conteneur, exercice, ctx) {
     function verifier() {
       const propose = saisie.map((s) => s.lettre).join('');
       if (propose === bon.m) { gagne(zone); return; }
+      if (bon.autres?.includes(propose)) {
+        // Un autre vrai mot, avec les mêmes lettres. Sans image, c'est juste.
+        if (!avecImage) { gagne(zone, `Bravo ! On peut aussi écrire « ${bon.m} ».`); return; }
+        audio.son('presque');
+        retour.echec(conteneur, `« ${propose} » existe, mais regarde l’image.`);
+        attendre(rendre, 900);
+        return;
+      }
       rate(zone, () => {
         for (const [i, c] of cases.entries()) c.textContent = bon.m[i];
-        message.textContent = `C’était ${bon.m}.`;
+        message.textContent = `Le mot était « ${bon.m} ».`;
       });
       // On rend les lettres pour pouvoir réessayer.
-      attendre(() => {
-        if (fini || essais === 0) return;
+      if (essais > 1) return;       // la réponse est affichée, on la laisse lire
+      attendre(rendre, 700);
+    }
+
+    function rendre() {
+        if (fini) return;
         for (const s of saisie) { s.bouton.disabled = false; s.bouton.style.opacity = '1'; }
         saisie.length = 0;
         for (const c of cases) c.textContent = '';
-      }, 700);
     }
 
     anim.cascade(choix.children, { decalage: 55, depart: 0 });
@@ -224,11 +257,11 @@ export function monter(conteneur, exercice, ctx) {
 
   /* ---- Retours -------------------------------------------------------- */
 
-  function gagne(cible) {
+  function gagne(cible, texte = 'Bravo !') {
     reussites++;
     audio.son('juste');
     anim.recompense(cible);
-    retour.reussite(conteneur);
+    retour.reussite(conteneur, texte);
     message.textContent = '';
     attendre(nouvelle, retour.DUREE_REUSSITE);
   }
@@ -239,7 +272,7 @@ export function monter(conteneur, exercice, ctx) {
     anim.nonNon(cible);
 
     if (essais === 1) {
-      retour.echec(conteneur, 'Presque !');
+      retour.echec(conteneur, 'Presque ! Essaie encore.');
       return;
     }
     erreurs++;

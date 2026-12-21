@@ -23,7 +23,7 @@ export const meta = {
   domaine: "logique",
   ages: [3, 12],
   duree: 90,
-  consigne: "Retrouve les paires qui vont ensemble."
+  consigne: 'Retourne les cartes et retrouve les paires.'
 };
 
 const PAIRES = [3, 4, 5, 6, 8, 9, 10, 11, 12, 12];
@@ -188,7 +188,7 @@ export function monter(conteneur, exercice, ctx) {
       for (const c of [a, b]) c.el.style.opacity = '.55';
       retournees = [];
       bloque = false;
-      if (trouvees === courant.nombre) { retour.reussite(conteneur, 'Tout trouvé !'); rejouer(); }
+      if (trouvees === courant.nombre) { retour.reussite(conteneur, 'Toutes les paires sont réunies !'); rejouer(); }
       return;
     }
 

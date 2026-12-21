@@ -14,7 +14,7 @@
    L'indice est une règle et non un indice-réponse : c'est ce qui fait la
    différence entre retenir un mot et comprendre une famille de mots.
 
-   Une banque renvoie, pour un niveau :
+   Chaque question s'écrit :
      { phrase, options, reponse, regle }
    où `phrase` contient ___ à l'emplacement du mot manquant.
    ========================================================================= */
@@ -25,16 +25,17 @@ import * as store from '../core/store.js';
 import * as anim from '../core/anim.js';
 import * as retour from '../ui/retour.js';
 import { creerMinuterie } from './minuterie.js';
+import { melanger, selonNiveau, indexPalier } from './tirage.js';
 
 const TROU = '___';
 
 export function creerExercice({
   id, nom, ages, duree = 90, consigne, domaine = 'francais',
-  type = 'lecture', categorie = 'effort', exigeSon = false, banque, resume
+  type = 'lecture', categorie = 'effort', exigeSon = false, paliers
 }) {
   const meta = { id, nom, type, categorie, ages, duree, consigne, domaine, exigeSon };
 
-  const apercu = (niveau) => (resume ? resume(niveau) : null);
+  const apercu = (niveau) => paliers[indexPalier(paliers, niveau)].nom;
   const generer = (niveau) => ({ niveau: Math.min(10, Math.max(1, Math.round(niveau))) });
 
   function monter(conteneur, exercice, ctx) {
@@ -56,8 +57,8 @@ export function creerExercice({
     const phraseEl = el('div', {
       style: {
         fontFamily: 'var(--u-police-titre)', fontWeight: '700',
-        fontSize: 'clamp(20px, 2.9vw, 34px)', lineHeight: '1.5',
-        textAlign: 'center', maxWidth: '26ch', margin: '0 auto'
+        fontSize: 'clamp(24px, 3.7vw, 44px)', lineHeight: '1.45',
+        textAlign: 'center', maxWidth: '27ch', margin: '0 auto', textWrap: 'balance'
       }
     });
 
@@ -79,7 +80,7 @@ export function creerExercice({
 
     function majEcouter() {
       const actif = audio.estActif();
-      ecouter.textContent = actif ? '🔊 Réécouter' : '🔇 Son coupé — activer';
+      ecouter.textContent = actif ? '🔊 Réécouter la phrase' : '🔇 Activer le son';
       ecouter.setAttribute('aria-label',
         actif ? 'Réécouter la phrase' : 'Activer le son');
     }
@@ -104,8 +105,9 @@ export function creerExercice({
 
     const regleEl = el('div', {
       style: {
-        textAlign: 'center', minHeight: '26px', fontSize: 'clamp(15px, 1.9vw, 19px)',
-        color: 'var(--u-accent)', maxWidth: '34ch', margin: '0 auto', fontWeight: '600'
+        textAlign: 'center', minHeight: '2.7em', fontSize: 'clamp(17px, 2vw, 23px)', lineHeight: '1.35',
+        color: 'var(--u-texte)', maxWidth: '46ch', margin: '0 auto', fontWeight: '600',
+        textWrap: 'balance'
       }
     });
 
@@ -141,20 +143,21 @@ export function creerExercice({
       // Point de rupture : jamais au milieu d'une phrase en cours.
       if (minuterie.doitFinir()) { terminer(); return; }
 
-      q = banque(niveauCourant());
+      q = selonNiveau(id, paliers, niveauCourant());
       essais = 0;
       regleEl.textContent = '';
       dessinerPhrase(null);
 
-      options.replaceChildren(...[...q.options].sort(() => Math.random() - 0.5).map((mot) => {
+      options.replaceChildren(...melanger(q.options).map((mot) => {
         const b = el('button', {
           class: 'carte', type: 'button',
           style: {
             padding: '14px 26px', cursor: 'pointer', font: 'inherit', color: 'inherit',
             fontFamily: 'var(--u-police-titre)', fontWeight: '800',
-            fontSize: 'clamp(19px, 2.5vw, 29px)', minHeight: '64px'
+            fontSize: 'clamp(22px, 3vw, 36px)', minHeight: '78px'
           }
         }, mot);
+        b.dataset.valeur = mot;
         b.addEventListener('pointerdown', () => choisir(mot, b));
         return b;
       }));
@@ -187,19 +190,19 @@ export function creerExercice({
         // On donne la RÈGLE, pas la réponse : c'est elle qui se réutilise
         // sur les autres mots de la même famille.
         regleEl.textContent = q.regle || '';
-        retour.echec(conteneur, 'Presque !');
+        retour.echec(conteneur, 'Presque ! Lis bien la règle.');
         return;
       }
 
       erreurs++;
       dessinerPhrase(q.reponse);
       for (const autre of options.children) {
-        if (autre.textContent === q.reponse) {
+        if (autre.dataset.valeur === q.reponse) {
           autre.style.borderColor = 'var(--u-vert-ok)';
           anim.recompense(autre);
         }
       }
-      retour.reponseMontree(conteneur, q.reponse);
+      retour.reponseMontree(conteneur, `Il fallait choisir « ${q.reponse} »`);
       attendre(nouvelle, retour.DUREE_REPONSE);
     }
 
@@ -228,24 +231,4 @@ export function creerExercice({
   }
 
   return { meta, generer, monter, apercu };
-}
-
-/** Tire une entrée au hasard dans une liste. */
-export const piocher = (liste) => liste[Math.floor(Math.random() * liste.length)];
-
-/**
- * Choisit la banque correspondant au niveau.
- * `paliers` est un tableau de listes, du plus simple au plus difficile ; à
- * partir du niveau 4 on retire aussi des questions des paliers précédents,
- * pour que ce qui est acquis continue d'être revu.
- */
-export function selonNiveau(paliers, niveau) {
-  const n = Math.min(10, Math.max(1, Math.round(niveau)));
-  const indexMax = Math.min(paliers.length - 1, Math.floor((n - 1) / 3));
-  const disponibles = paliers.slice(0, indexMax + 1);
-  // Deux tirages sur trois dans le palier courant, un sur trois en révision.
-  const palier = (Math.random() < 0.66 || disponibles.length === 1)
-    ? disponibles[indexMax]
-    : piocher(disponibles.slice(0, indexMax));
-  return piocher(palier);
 }

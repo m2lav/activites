@@ -40,7 +40,7 @@ export async function creer({ profil, domaine = 'melange' }) {
   },
     retourner,
     el('h1', { class: 'titre', style: { textAlign: 'center' } },
-      `On joue combien de temps, ${profil.prenom} ?`),
+      `Combien de temps veux-tu jouer, ${profil.prenom} ?`),
     rangee
   );
 

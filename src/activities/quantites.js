@@ -24,7 +24,7 @@ export const meta = {
   domaine: "maths",
   ages: [3, 6],
   duree: 70,
-  consigne: "Compte, puis touche le bon chiffre."
+  consigne: 'Compte les dessins, puis touche le bon nombre.'
 };
 
 const OBJETS = ['🍎', '🐞', '⭐', '🐟', '🌻', '🦕', '🚗', '🎈'];
@@ -33,7 +33,7 @@ const hasard = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 
 export function apercu(niveau) {
   const max = plafond(niveau);
-  return `jusqu'à ${max}`;
+  return `compter jusqu’à ${max}`;
 }
 
 function plafond(niveau) {
@@ -113,7 +113,7 @@ export function monter(conteneur, exercice, ctx) {
     anim.cascade(choixEl.children, { decalage: 90, depart: combien * 90 + 150 });
 
     // un non-lecteur ne lit pas : la consigne passe par la voix.
-    audio.parler('Combien y en a-t-il ?');
+    audio.parler('Combien en vois-tu ?');
   }
 
   function carteChiffre(n) {
@@ -162,7 +162,7 @@ export function monter(conteneur, exercice, ctx) {
     erreurs++;
     audio.son('presque');
     anim.nonNon(bouton);
-    retour.echec(conteneur, 'Regarde bien !');
+    retour.echec(conteneur, 'Compte encore une fois.');
 
     // Autocorrection : le chiffre choisi montre ce qu'il vaut réellement.
     jetons.replaceChildren(...Array.from({ length: n }, () => el('div', {

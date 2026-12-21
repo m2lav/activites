@@ -28,7 +28,7 @@ export const meta = {
   domaine: "loisir",
   ages: [3, 7],
   duree: 70,
-  consigne: 'Pose chaque forme dans son trou.'
+  consigne: 'Fais glisser chaque forme à sa place.'
 };
 
 /* Chaque forme est décrite par ses points dans un carré de 100 × 100. */
@@ -59,7 +59,7 @@ const PALIERS = [
 const COULEURS = ['var(--u-primaire)', 'var(--u-secondaire)', 'var(--u-accent)'];
 
 export function apercu(niveau) {
-  return `${jeuDeFormes(niveau).length} formes`;
+  return `${jeuDeFormes(niveau).length} formes à placer`;
 }
 
 function jeuDeFormes(niveau) {
@@ -161,7 +161,7 @@ export function monter(conteneur, exercice, ctx) {
           if (!cible || cible.forme !== nom) {
             erreurs++;
             audio.son('presque');
-            retour.echec(conteneur, 'Pas ce trou-là !');
+            retour.echec(conteneur, 'Sa place est ailleurs.', { pause: 0 });
             return false;   // la pièce revient toute seule
           }
 
@@ -191,7 +191,7 @@ export function monter(conteneur, exercice, ctx) {
   }
 
   function termineFigure() {
-    retour.reussite(conteneur, 'Tout encastré !');
+    retour.reussite(conteneur, 'Chaque forme est à sa place !');
     audio.son('recompense');
     attendre(() => {
       if (fini) return;

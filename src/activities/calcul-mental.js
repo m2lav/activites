@@ -34,7 +34,7 @@ export const meta = {
   domaine: "maths",
   ages: [5, 12],
   duree: 90,
-  consigne: "Calcule, puis tape ta réponse."
+  consigne: 'Calcule, puis écris ta réponse.'
 };
 
 /* ---- Les dix niveaux --------------------------------------------------- */
@@ -75,7 +75,8 @@ function question(niveau) {
       return { a, b, op, reponse: a + b };
     }
     const a = hasard(1, Math.floor(p.max / 2));
-    return { a, b: hasard(1, p.max - a), op, reponse: a + hasard(1, p.max - a) };
+    const b = hasard(1, p.max - a);
+    return { a, b, op, reponse: a + b };
   }
 
   // Soustraction : jamais de résultat négatif.
@@ -108,14 +109,16 @@ function indice(q) {
   if (q.op === '+') {
     const versDix = 10 - (q.a % 10);
     if (q.a + q.b > 10 && q.b > versDix && versDix > 0) {
-      return `${q.a} + ${versDix} = ${q.a + versDix}, puis encore ${q.b - versDix}`;
+      return `Passe par ${q.a + versDix} : ${q.a} + ${versDix} = ${q.a + versDix}. Ajoute ensuite ${q.b - versDix}.`;
     }
-    return `Pars de ${q.a} et avance de ${q.b}`;
+    return `Pars de ${Math.max(q.a, q.b)}, puis avance de ${Math.min(q.a, q.b)}.`;
   }
   if (q.op === '−') {
-    return `Pars de ${q.b} et compte jusqu'à ${q.a}`;
+    return `Pars de ${q.b} et compte combien il manque pour arriver à ${q.a}.`;
   }
-  return `${q.b} fois ${q.a}, c'est ${q.a} + ${q.a}${q.b > 2 ? ' + …' : ''}`;
+  return q.b === 2
+    ? `Deux fois ${q.a}, c’est le double de ${q.a}.`
+    : `Pars de ${q.b - 1} × ${q.a} = ${(q.b - 1) * q.a}, puis ajoute encore ${q.a}.`;
 }
 
 /* ---- Montage ----------------------------------------------------------- */
@@ -129,6 +132,7 @@ export function monter(conteneur, exercice, ctx) {
   let q = null;
   let essais = 0;
   let debutQuestion = 0;
+  const temps = [];      // durée de chaque bonne réponse, pour l'espace parent
 
   const minuteurs = new Set();
   const attendre = (fn, ms) => {
@@ -272,7 +276,8 @@ export function monter(conteneur, exercice, ctx) {
 
     if (Number(saisie) === q.reponse) {
       resolues++;
-      score.textContent = `${resolues} trouvé${resolues > 1 ? 's' : ''}`;
+      score.textContent = `${resolues} ${resolues > 1 ? 'bonnes réponses' : 'bonne réponse'}`;
+      temps.push(Date.now() - debutQuestion);
       message.textContent = '';
       audio.son('juste');
       anim.recompense(operation);
@@ -288,16 +293,16 @@ export function monter(conteneur, exercice, ctx) {
 
     if (essais === 1) {
       message.textContent = '';
-      retour.echec(conteneur, 'Presque !');
+      retour.echec(conteneur, 'Presque ! Essaie encore.');
     } else if (essais === 2) {
       message.textContent = indice(q);
-      retour.echec(conteneur, 'Un indice');
+      retour.echec(conteneur, 'Voici un indice');
     } else {
       manquees++;
       message.replaceChildren(el('span', { style: { color: 'var(--u-accent)' } },
-        `C'était ${q.reponse}. On continue !`));
+        `La réponse était ${q.reponse}.`));
       dessiner(String(q.reponse));
-      retour.reponseMontree(conteneur, 'C’était ' + q.reponse);
+      retour.reponseMontree(conteneur, `La réponse était ${q.reponse}`);
       attendre(nouvelle, retour.DUREE_REPONSE);
     }
   }
@@ -325,7 +330,10 @@ export function monter(conteneur, exercice, ctx) {
     clearInterval(tictac);
     for (const id of minuteurs) clearTimeout(id);
     minuteurs.clear();
-    ctx.surFin({ reussites: resolues, erreurs: manquees });
+    const tempsMoyen = temps.length
+      ? Math.round(temps.reduce((s, t) => s + t, 0) / temps.length / 100) / 10
+      : null;
+    ctx.surFin({ reussites: resolues, erreurs: manquees, tempsMoyen });
   }
 
   nouvelle();

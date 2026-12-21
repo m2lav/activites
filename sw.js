@@ -16,7 +16,7 @@
    purger proprement les anciens caches.
    ========================================================================= */
 
-const VERSION = 'v13';
+const VERSION = 'v14';
 const CACHE = `activites-${VERSION}`;
 
 const SOCLE = [
@@ -44,6 +44,8 @@ const SOCLE = [
   './src/ui/dom.js',
   './src/ui/erreur.js',
   './src/ui/retour.js',
+  './src/ui/typographie.js',
+  './src/ui/demonstrations.js',
   './src/ui/glisser.js',
   './src/ui/bandeau.js',
   './src/ui/controles.js',
@@ -76,6 +78,7 @@ const SOCLE = [
   './src/activities/conjugaison.js',
   './src/activities/vocabulaire.js',
   './src/activities/minuterie.js',
+  './src/activities/tirage.js',
   './assets/univers/mer/manifest.json',
   './assets/univers/pompiers/manifest.json',
   './assets/univers/police/manifest.json',

@@ -11,6 +11,7 @@
 
 import { el } from '../ui/dom.js';
 import * as store from '../core/store.js';
+import { cleJeu } from '../core/store.js';
 import * as audio from '../core/audio.js';
 import * as anim from '../core/anim.js';
 import {
@@ -20,16 +21,7 @@ import {
 import { creerPave } from '../ui/pave-numerique.js';
 import { aller, retour } from '../core/router.js';
 import { vider as viderBandeau } from '../ui/bandeau.js';
-
-const LIBELLES = {
-  calcul_mental: 'Calcul mental',
-  lecture: 'Lecture',
-  logique: 'Logique',
-  labyrinthe: 'Labyrinthes',
-  memoire: 'Mémoire',
-  adresse: 'Adresse',
-  culture: 'Culture'
-};
+import { CATALOGUE, DOMAINES } from '../activities/index.js';
 
 export async function creer() {
   viderBandeau();
@@ -166,7 +158,7 @@ function sectionTest(profils) {
   return bloc('Mode test', [
     el('div', { class: 'carte', style: { display: 'grid', gap: '10px' } },
       el('p', { style: { margin: '0', fontSize: '14px', color: 'var(--u-texte-doux)' } },
-        "Fait défiler toutes les activités de l’enfant, 20 secondes chacune. Le bouton ⏭ du bandeau passe à la suivante. Rien n’est compté dans le suivi."),
+        'Toutes les activités de l’enfant défilent, une vingtaine de secondes chacune. Le bouton ⏭ permet de passer à la suivante. Rien n’est enregistré dans le suivi.'),
       el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } }, ...boutons)
     )
   ]);
@@ -185,34 +177,28 @@ async function sectionSuivi(profils) {
     const secondes = sessions.reduce((s, x) => s + (x.duree_reelle || 0), 0);
     const niveaux = (await store.difficultes(p.id)) || {};
 
-    // Taux de réussite par matière, uniquement sur ce qui a été joué.
-    const parType = {};
+    // Par jeu, et non plus par grande famille : « Culture 60 % » mélangeait le
+    // morse, les nœuds et l'histoire, et ne disait pas quoi travailler.
+    const parJeu = new Map();
     for (const a of activites) {
-      const t = parType[a.type] || (parType[a.type] = { r: 0, e: 0 });
-      t.r += a.reussites || 0;
-      t.e += a.erreurs || 0;
+      const j = parJeu.get(a.id) || { r: 0, e: 0, temps: [] };
+      j.r += a.reussites || 0;
+      j.e += a.erreurs || 0;
+      if (a.tempsMoyen != null) j.temps.push(a.tempsMoyen);
+      parJeu.set(a.id, j);
     }
 
-    const lignes = store.TYPES_ACTIVITE.map((t) => {
-      const d = parType[t];
-      const total = d ? d.r + d.e : 0;
-      const taux = total ? Math.round((d.r / total) * 100) : null;
-      return el('div', {
-        style: {
-          display: 'grid', gridTemplateColumns: '1fr 54px 1fr',
-          alignItems: 'center', gap: '10px', fontSize: '14px'
-        }
-      },
-        el('span', { style: { color: 'var(--u-texte-doux)' } }, LIBELLES[t] || t),
-        el('span', {
-          style: {
-            fontWeight: '700', textAlign: 'center',
-            color: 'var(--u-accent)'
-          }
-        }, `n. ${niveaux[t] ?? '–'}`),
-        jauge(taux)
-      );
-    });
+    const metas = CATALOGUE.map((m) => m.meta);
+    const groupes = DOMAINES.map((d) => {
+      const jeux = metas.filter((m) => m.domaine === d.id && parJeu.has(m.id));
+      return jeux.length && el('div', { style: { display: 'grid', gap: '6px' } },
+        el('strong', { style: { fontSize: '15px' } }, d.nom),
+        ...jeux.map((m) => ligneJeu(m, parJeu.get(m.id), niveaux)));
+    }).filter(Boolean);
+
+    const jamais = metas
+      .filter((m) => p.age >= m.ages[0] && p.age <= m.ages[1] && !parJeu.has(m.id))
+      .map((m) => m.nom);
 
     cartes.push(el('div', { class: 'carte', style: { display: 'grid', gap: '12px' } },
       el('div', { style: { display: 'flex', alignItems: 'center', gap: '12px' } },
@@ -226,20 +212,46 @@ async function sectionSuivi(profils) {
         el('strong', { style: { fontSize: '19px' } }, p.prenom),
         el('span', { style: { marginLeft: 'auto', fontSize: '14px', color: 'var(--u-texte-doux)' } },
           sessions.length
-            ? `${sessions.length} séance(s) · ${Math.round(secondes / 60)} min · ${reussites} ⭐`
-            : 'aucune séance pour l’instant')
+            ? `${pluriel(sessions.length, 'séance')} · ${Math.max(1, Math.round(secondes / 60))} min · ${pluriel(reussites, 'réussite')}`
+            : 'Aucune séance pour l’instant')
       ),
-      sessions.length ? el('div', { style: { display: 'grid', gap: '6px' } }, ...lignes) : null
+      groupes.length ? el('div', { style: { display: 'grid', gap: '14px' } }, ...groupes) : null,
+      sessions.length && jamais.length ? el('p', {
+        style: { margin: '0', fontSize: '14px', color: 'var(--u-texte-doux)' }
+      }, `Pas encore essayés : ${jamais.join(', ')}.`) : null
     ));
   }
 
   return bloc('Suivi', cartes);
 }
 
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+function ligneJeu(meta, d, niveaux) {
+  const total = d.r + d.e;
+  const taux = total ? Math.round((d.r / total) * 100) : null;
+  const niveau = niveaux[cleJeu(meta.id)] ?? niveaux[meta.type] ?? 5;
+  const moyen = d.temps.length
+    ? Math.round(d.temps.reduce((s, t) => s + t, 0) / d.temps.length) : null;
+
+  return el('div', {
+    style: {
+      display: 'grid', gridTemplateColumns: '1.2fr 84px 1fr 56px',
+      alignItems: 'center', gap: '12px', fontSize: '15px'
+    }
+  },
+    el('span', {}, meta.nom + (moyen != null ? ` · ${Math.max(1, moyen)} s par réponse` : '')),
+    el('span', { style: { fontWeight: '700', textAlign: 'center' } }, `niveau ${niveau}`),
+    jauge(taux),
+    el('span', { style: { textAlign: 'right', color: 'var(--u-texte-doux)' } },
+      taux == null ? '' : `${taux} %`)
+  );
+}
+
 function jauge(taux) {
   if (taux == null) {
     return el('span', { style: { fontSize: '13px', color: 'var(--u-texte-doux)', opacity: '.6' } },
-      'non joué');
+      'pas encore de réponse');
   }
   return el('div', {
     style: {
@@ -274,7 +286,7 @@ async function sectionReglages(profils) {
   changer.addEventListener('pointerdown', () => {
     anim.appui(changer);
     const message = el('p', { style: { fontSize: '14px', color: 'var(--u-texte-doux)', margin: '0' } },
-      'Tape le nouveau code à quatre chiffres.');
+      'Saisissez le nouveau code à quatre chiffres.');
     const pave = creerPave({
       longueurMax: 4,
       affichage: 'chiffres',   // visible : un code saisi à l'aveugle se perd
@@ -393,7 +405,7 @@ async function choixAmbiance() {
   return el('div', { class: 'carte', style: { display: 'grid', gap: '12px' } },
     el('strong', {}, 'Ambiance'),
     el('p', { style: { margin: '0', fontSize: '14px', color: 'var(--u-texte-doux)' } },
-      "À l'essai : touche-les pour comparer, le changement est immédiat."),
+      'Touchez une ambiance pour l’essayer : le changement est immédiat.'),
     el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } }, ...cartes)
   );
 }
@@ -423,11 +435,11 @@ function interrupteur(libelle, valeurInitiale, surChangement) {
 function sectionSauvegarde() {
   const message = el('p', {
     style: { fontSize: '14px', color: 'var(--u-texte-doux)', margin: '0' }
-  }, "Tout est stocké sur cet iPad. Retirer l'application de l'écran d'accueil efface l'historique : garde une copie de temps en temps.");
+  }, 'Toutes les données restent sur cet iPad. Si l’application est retirée de l’écran d’accueil, elles sont effacées : pensez à en garder une copie de temps en temps.');
 
   const zone = el('textarea', {
     class: 'selectionnable',
-    placeholder: 'Colle ici une sauvegarde pour la restaurer…',
+    placeholder: 'Pour restaurer une sauvegarde, collez-la ici.',
     rows: 4,
     style: {
       width: '100%', font: 'inherit', fontSize: '13px',
@@ -450,10 +462,10 @@ function sectionSauvegarde() {
     zone.value = texte;
     try {
       await navigator.clipboard.writeText(texte);
-      retourUtilisateur.textContent = 'Copié. Colle-le dans une note ou un mail.';
+      retourUtilisateur.textContent = 'La sauvegarde est copiée. Collez-la dans une note ou dans un e-mail.';
     } catch {
       // Le presse-papiers est parfois refusé : le texte reste sélectionnable.
-      retourUtilisateur.textContent = 'Copie refusée — sélectionne le texte ci-dessous à la main.';
+      retourUtilisateur.textContent = 'La copie a été refusée. Sélectionnez le texte ci-dessous, puis copiez-le.';
     }
   });
 
@@ -463,7 +475,7 @@ function sectionSauvegarde() {
     try {
       await store.importerJSON(zone.value);
       audio.son('recompense');
-      retourUtilisateur.textContent = 'Sauvegarde restaurée. Ferme et rouvre l’application.';
+      retourUtilisateur.textContent = 'La sauvegarde est restaurée. Fermez l’application, puis rouvrez-la.';
     } catch (e) {
       audio.son('presque');
       anim.nonNon(zone);

@@ -56,7 +56,7 @@ export async function creer({ profil }) {
   },
     retourner,
     el('div', { class: 'contenu', style: { textAlign: 'center' } },
-      el('h1', { class: 'titre' }, `Tu veux faire quoi, ${profil.prenom} ?`),
+      el('h1', { class: 'titre' }, `Que veux-tu faire, ${profil.prenom} ?`),
       grille
     )
   );

@@ -30,7 +30,7 @@ export const meta = {
   domaine: "logique",
   ages: [5, 12],
   duree: 95,
-  consigne: 'Chaque dessin une seule fois par ligne et par colonne.'
+  consigne: 'Chaque dessin apparaît une seule fois par ligne, par colonne et par carré.'
 };
 
 const SYMBOLES = ['🦊', '🌻', '⛵', '⭐'];
@@ -39,7 +39,7 @@ const SYMBOLES = ['🦊', '🌻', '⛵', '⭐'];
 const TROUS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 export function apercu(niveau) {
-  return `${TROUS[Math.min(10, Math.max(1, Math.round(niveau))) - 1]} cases à trouver`;
+  return `${TROUS[Math.min(10, Math.max(1, Math.round(niveau))) - 1]} cases à remplir`;
 }
 
 /** Grille 4 × 4 valide de base — toutes les autres en dérivent. */
@@ -75,18 +75,64 @@ function brasser() {
   return g;
 }
 
+/** Nombre de solutions d'une grille, arrêté à deux : au-delà, peu importe. */
+export function compterSolutions(grille) {
+  const g = grille.map((l) => [...l]);
+  let total = 0;
+
+  const possible = (l, c, v) => {
+    for (let i = 0; i < 4; i++) if (g[l][i] === v || g[i][c] === v) return false;
+    const bl = l - (l % 2), bc = c - (c % 2);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) if (g[bl + i][bc + j] === v) return false;
+    return true;
+  };
+
+  (function chercher(k) {
+    if (total > 1) return;
+    if (k === 16) { total++; return; }
+    const l = k >> 2, c = k & 3;
+    if (g[l][c] !== null) { chercher(k + 1); return; }
+    for (let v = 0; v < 4; v++) {
+      if (!possible(l, c, v)) continue;
+      g[l][c] = v;
+      chercher(k + 1);
+      g[l][c] = null;
+    }
+  })(0);
+  return total;
+}
+
+/*
+   Une grille n'est proposée que si elle n'a QU'UNE solution.
+
+   Les cases étaient vidées au hasard : au niveau 10, presque toutes les
+   grilles admettaient plusieurs solutions et le jeu n'en acceptait qu'une. Un
+   enfant qui raisonnait juste se voyait refuser une réponse valable.
+*/
 export function generer(niveau) {
   const n = Math.min(10, Math.max(1, Math.round(niveau)));
-  const solution = brasser();
+  const vises = TROUS[n - 1];
+  let meilleure = null;
 
-  const positions = [];
-  for (let l = 0; l < 4; l++) for (let c = 0; c < 4; c++) positions.push([l, c]);
-  positions.sort(() => Math.random() - 0.5);
+  for (let essai = 0; essai < 60; essai++) {
+    const solution = brasser();
+    const grille = solution.map((l) => [...l]);
+    let vides = 0;
 
-  const grille = solution.map((l) => [...l]);
-  for (const [l, c] of positions.slice(0, TROUS[n - 1])) grille[l][c] = null;
+    const positions = Array.from({ length: 16 }, (_, k) => k).sort(() => Math.random() - 0.5);
+    for (const k of positions) {
+      if (vides === vises) break;
+      const l = k >> 2, c = k & 3;
+      const garde = grille[l][c];
+      grille[l][c] = null;
+      if (compterSolutions(grille) === 1) vides++;
+      else grille[l][c] = garde;
+    }
 
-  return { niveau: n, solution, grille };
+    if (!meilleure || vides > meilleure.vides) meilleure = { solution, grille, vides };
+    if (vides === vises) break;
+  }
+  return { niveau: n, solution: meilleure.solution, grille: meilleure.grille };
 }
 
 export function monter(conteneur, exercice, ctx) {
@@ -169,18 +215,19 @@ export function monter(conteneur, exercice, ctx) {
         const vide = valeur === null;
         if (vide) restantes++;
 
-        const cellule = el('button', {
-          type: 'button',
-          disabled: !vide,
+        // Une case donnée n'est pas un bouton désactivé : le navigateur l'aurait
+        // affichée à 30 % d'opacité, donc presque invisible.
+        const cellule = el(vide ? 'button' : 'div', {
+          ...(vide ? { type: 'button', 'aria-label': 'case vide' } : {}),
           style: {
             width: `${cote}px`, height: `${cote}px`,
-            display: 'grid', placeItems: 'center',
-            fontSize: `${Math.round(cote * 0.55)}px`, lineHeight: '1',
-            border: 'none', cursor: vide ? 'pointer' : 'default',
+            display: 'grid', placeItems: 'center', padding: '0',
+            fontSize: `${Math.round(cote * 0.62)}px`, lineHeight: '1',
+            color: 'var(--u-texte)', border: 'none', cursor: vide ? 'pointer' : 'default',
             // Une case vide se voit : c'est là qu'on doit poser quelque chose.
             background: vide
               ? 'color-mix(in srgb, var(--u-carte) 95%, transparent)'
-              : 'color-mix(in srgb, var(--u-carte) 45%, transparent)',
+              : 'color-mix(in srgb, var(--u-texte) 14%, var(--u-carte))',
             borderRadius: '6px', transition: 'outline-color .15s ease',
             outline: '3px solid transparent', outlineOffset: '-3px'
           }
@@ -220,14 +267,14 @@ export function monter(conteneur, exercice, ctx) {
 
   function poser(valeur, bouton) {
     if (fini) return;
-    if (!selection) { retour.echec(conteneur, 'Touche d’abord une case vide'); return; }
+    if (!selection) { retour.echec(conteneur, 'Touche d’abord une case vide.', { pause: 0 }); return; }
 
     if (courant.solution[selection.ligne][selection.colonne] !== valeur) {
       erreurs++;
       audio.son('presque');
       anim.nonNon(bouton);
       anim.nonNon(selection.element);
-      retour.echec(conteneur, 'Pas celui-là !');
+      expliquerRefus(valeur);
       return;
     }
 
@@ -245,8 +292,28 @@ export function monter(conteneur, exercice, ctx) {
     if (restantes === 0) grilleFinie();
   }
 
+  /** Un refus s'explique : on montre le dessin qui se trouve déjà là. */
+  function expliquerRefus(valeur) {
+    const { ligne, colonne } = selection;
+    const memeCarre = (c) => (c.ligne >> 1) === (ligne >> 1) && (c.colonne >> 1) === (colonne >> 1);
+    const deja = (test) => cases.find((c) =>
+      courant.grille[c.ligne][c.colonne] === valeur && test(c));
+
+    const surLigne = deja((c) => c.ligne === ligne);
+    const surColonne = !surLigne && deja((c) => c.colonne === colonne);
+    const dansCarre = !surLigne && !surColonne && deja(memeCarre);
+    const temoin = surLigne || surColonne || dansCarre;
+    if (temoin) anim.recompense(temoin.element);
+
+    retour.echec(conteneur,
+      surLigne ? 'Il est déjà sur cette ligne.'
+        : surColonne ? 'Il est déjà dans cette colonne.'
+          : dansCarre ? 'Il est déjà dans ce carré.'
+            : 'Un autre dessin est attendu ici.');
+  }
+
   function grilleFinie() {
-    retour.reussite(conteneur, 'Grille complète !');
+    retour.reussite(conteneur, 'La grille est complète !');
     audio.son('recompense');
     attendre(() => {
       if (fini) return;

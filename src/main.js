@@ -9,6 +9,7 @@ import * as audio from './core/audio.js';
 import * as univers from './core/univers.js';
 import { enregistrer, aller } from './core/router.js';
 import { installerRapport, signaler } from './ui/erreur.js';
+import { installerTypographie } from './ui/typographie.js';
 
 import { creer as creerDemarrage } from './screens/demarrage.js';
 import { creer as creerConfiguration } from './screens/configuration.js';
@@ -33,6 +34,7 @@ enregistrer('diagnostic', creerDiagnostic);
 // Avant tout le reste : sur iPad il n'y a pas de console, une erreur non
 // rapportée se traduit par un écran figé et rien d'autre.
 installerRapport();
+installerTypographie();
 
 neutraliserGestesIOS();
 

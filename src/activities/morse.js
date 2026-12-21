@@ -1,18 +1,18 @@
 /* =========================================================================
    Morse — 7-12 ans.
 
-   L'alphabet morse international, qui a l'avantage d'être parfaitement
-   vérifiable : aucune approximation possible, contrairement aux signes de
-   piste qui attendent encore une validation.
+   L'alphabet morse international, parfaitement vérifiable.
 
-   La progression va des lettres les plus courtes et les plus fréquentes
-   (E, T, A, I, M, N) vers l'alphabet complet, et finit par des mots entiers
-   à déchiffrer.
+   On n'apprend pas un code en devinant : la table des lettres reste donc
+   affichée aux premiers niveaux, où l'exercice consiste à s'y retrouver.
+   Ensuite elle disparaît, et ne revient qu'après une erreur.
    ========================================================================= */
 
+import { el } from '../ui/dom.js';
 import { creerActivite } from './connaissances.js';
+import { melanger, tirer } from './tirage.js';
 
-const ALPHABET = {
+export const ALPHABET = {
   A: '·−',    B: '−···',  C: '−·−·',  D: '−··',   E: '·',     F: '··−·',
   G: '−−·',   H: '····',  I: '··',    J: '·−−−',  K: '−·−',   L: '·−··',
   M: '−−',    N: '−·',    O: '−−−',   P: '·−−·',  Q: '−−·−',  R: '·−·',
@@ -29,76 +29,96 @@ const PALIERS = [
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 ];
 
-const MOTS = ['SOS', 'OUI', 'NON', 'EAU', 'FEU', 'NORD', 'LOUP', 'MER'];
+const MOTS = ['SOS', 'OUI', 'NON', 'EAU', 'FEU', 'NORD', 'LOUP', 'MER', 'CAMP', 'BOIS', 'PONT', 'VENT'];
 
-const piocher = (l) => l[Math.floor(Math.random() * l.length)];
+const lettresDisponibles = (niveau) =>
+  [...PALIERS[Math.min(PALIERS.length - 1, Math.floor((niveau - 1) / 2))]];
 
-function lettresDisponibles(niveau) {
-  const i = Math.min(PALIERS.length - 1, Math.floor((niveau - 1) / 2));
-  return PALIERS[i].split('');
+/** Un signal dessiné : des ronds et des barres, plus lisibles que « ·− ». */
+function signal(code, unite = 14, couleur = 'currentColor') {
+  return el('span', {
+    role: 'img',
+    'aria-label': [...code].map((c) => (c === '·' ? 'point' : 'trait')).join(' '),
+    style: {
+      display: 'inline-flex', gap: `${Math.round(unite * 0.6)}px`,
+      alignItems: 'center', justifyContent: 'center', minHeight: `${unite * 1.4}px`
+    }
+  }, ...[...code].map((c) => el('span', {
+    style: {
+      width: `${c === '·' ? unite : unite * 2.7}px`, height: `${unite}px`,
+      borderRadius: '999px', background: couleur, flex: '0 0 auto'
+    }
+  })));
 }
 
-/** Lire un code et retrouver la lettre. */
-function dechiffrer(niveau) {
-  const lettres = lettresDisponibles(niveau);
-  const bonne = piocher(lettres);
+function table(lettres) {
+  return el('div', {
+    style: {
+      display: 'flex', flexWrap: 'wrap', gap: '6px 8px', justifyContent: 'center',
+      maxWidth: 'min(820px, 94vw)', margin: '0 auto'
+    }
+  }, ...[...lettres].sort().map((l) => el('span', {
+    style: {
+      display: 'inline-flex', alignItems: 'center', gap: '9px', padding: '5px 11px',
+      borderRadius: '10px', background: 'color-mix(in srgb, var(--u-carte) 70%, transparent)',
+      fontWeight: '800', fontSize: '17px'
+    }
+  }, l, signal(ALPHABET[l], 7))));
+}
 
-  const options = new Set([bonne]);
-  while (options.size < 3 && options.size < lettres.length) options.add(piocher(lettres));
+function trois(lettres, bonne) {
+  return melanger(lettres.filter((l) => l !== bonne)).slice(0, 2).concat(bonne);
+}
 
+/** Lire un signal et retrouver la lettre. */
+function dechiffrer(niveau, lettres) {
+  const bonne = tirer('morse', lettres, (l) => l);
   return {
-    enonce: 'Quelle lettre se cache derrière ce signal ?',
-    illustration: ALPHABET[bonne],
-    options: [...options],
+    enonce: 'Quelle lettre ce signal cache-t-il ?',
+    illustration: signal(ALPHABET[bonne], 34, 'var(--u-secondaire)'),
+    options: trois(lettres, bonne),
     reponse: bonne
   };
 }
 
-/** Partir de la lettre et retrouver le code. */
-function coder(niveau) {
-  const lettres = lettresDisponibles(niveau);
-  const bonne = piocher(lettres);
-
-  const options = new Set([ALPHABET[bonne]]);
-  while (options.size < 3) {
-    const autre = piocher(lettres);
-    if (autre !== bonne) options.add(ALPHABET[autre]);
-    if (options.size >= lettres.length) break;
-  }
-
+/** Partir de la lettre et retrouver le signal. */
+function coder(niveau, lettres) {
+  const bonne = tirer('morse', lettres, (l) => l);
   return {
-    enonce: `Comment écrit-on la lettre ${bonne} en morse ?`,
-    illustration: '📻',
-    options: [...options],
-    reponse: ALPHABET[bonne]
+    enonce: `Quel signal correspond à la lettre ${bonne} ?`,
+    options: trois(lettres, bonne).map((l) => ALPHABET[l]),
+    reponse: ALPHABET[bonne],
+    rendu: (code) => signal(code, 18)
   };
 }
 
-/** Déchiffrer un mot entier, lettre après lettre, en les remettant dans l'ordre. */
+/** Écrire un mot entier. Les lettres ne figurent plus à côté des signaux :
+    elles donnaient la réponse, il n'y avait rien à déchiffrer. */
 function motEntier() {
-  const mot = piocher(MOTS);
+  const mot = tirer('morse:mots', MOTS, (m) => m);
   return {
     forme: 'ordre',
-    enonce: `Remets les signaux dans l’ordre pour écrire ${mot}`,
-    illustration: '📡',
-    etapes: [...mot].map((l) => `${l}   ${ALPHABET[l]}`)
+    enonce: `Écris « ${mot} » en morse : touche les signaux dans l’ordre.`,
+    etapes: [...mot].map((l) => ALPHABET[l]),
+    rendu: (code) => signal(code, 15),
+    guide: (i) => `Cherche maintenant la lettre ${mot[i]}.`
   };
 }
 
 function banque(niveau) {
-  if (niveau >= 7 && Math.random() < 0.3) return motEntier();
-  return Math.random() < 0.6 ? dechiffrer(niveau) : coder(niveau);
+  const lettres = lettresDisponibles(niveau);
+  const q = niveau >= 7 && Math.random() < 0.3 ? motEntier()
+    : Math.random() < 0.6 ? dechiffrer(niveau, lettres) : coder(niveau, lettres);
+  return { ...q, aide: () => table(lettres), aideVisible: niveau <= 4 };
 }
 
-const activite = creerActivite({
+export const { meta, generer, monter, apercu } = creerActivite({
   id: 'morse',
   nom: 'Le morse',
   ages: [7, 12],
-  domaine: "decouverte",
+  domaine: 'decouverte',
   duree: 80,
-  consigne: 'Déchiffre les signaux en points et en traits.',
+  consigne: 'Déchiffre les messages secrets : chaque lettre s’écrit avec des points et des traits.',
   banque,
-  resume: (n) => `${lettresDisponibles(n).length} lettres${n >= 7 ? ' + mots entiers' : ''}`
+  resume: (n) => `${lettresDisponibles(n).length} lettres${n <= 4 ? ', avec la table' : n >= 7 ? ' et des mots entiers' : ', de mémoire'}`
 });
-
-export const { meta, generer, monter, apercu } = activite;

@@ -22,7 +22,7 @@ export const meta = {
   domaine: "loisir",
   ages: [3, 12],
   duree: 50,
-  consigne: "Touche les étoiles avant qu'elles s'éteignent."
+  consigne: 'Attrape les étoiles avant qu’elles ne s’éteignent.'
 };
 
 /*
@@ -44,14 +44,14 @@ export function generer(niveau) {
     ecart: Math.round(1500 - n * 95),           // ms entre deux apparitions
     nuages,
     consigne: nuages > 0
-      ? 'Touche les étoiles. Surtout pas les nuages !'
-      : "Touche les étoiles avant qu'elles s'éteignent."
+      ? 'Attrape les étoiles, mais évite les nuages !'
+      : 'Attrape les étoiles avant qu’elles ne s’éteignent.'
   };
 }
 
 export function apercu(niveau) {
   const n = Math.max(1, Math.min(10, Math.round(niveau)));
-  return PART_NUAGES[n - 1] > 0 ? 'étoiles et nuages' : 'étoiles seules';
+  return PART_NUAGES[n - 1] > 0 ? 'des étoiles et des nuages' : 'des étoiles seulement';
 }
 
 export function monter(conteneur, exercice, ctx) {
@@ -123,7 +123,7 @@ export function monter(conteneur, exercice, ctx) {
         erreurs++;
         audio.son('presque');
         anim.nonNon(etoile);
-        retour.echec(conteneur, 'Pas les nuages !');
+        retour.echec(conteneur, 'Évite les nuages !', { pause: 0 });
         etoile.animate(
           [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.3)' }],
           { duration: 360, easing: 'ease-out', fill: 'both' }

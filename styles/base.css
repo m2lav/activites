@@ -209,10 +209,11 @@ input, textarea {
   border: 3px solid color-mix(in srgb, var(--u-texte) 16%, transparent);
   border-radius: 22px;
   padding: 18px 24px;
-  max-width: 22ch;
+  max-width: 27ch;
+  text-wrap: balance;
   font-family: var(--u-police-titre);
   font-weight: 700;
-  font-size: clamp(19px, 2.8vw, 30px);
+  font-size: clamp(21px, 3vw, 36px);
   line-height: 1.25;
 }
 

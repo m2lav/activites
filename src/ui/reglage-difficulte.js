@@ -21,9 +21,9 @@ import * as anim from '../core/anim.js';
 import { appuiLong } from './controles.js';
 
 /**
- * @param {() => ({type, libelle, niveau, apercu}|null)} contexte
+ * @param {() => ({libelle, niveau, apercu}|null)} contexte
  *        état courant : null quand aucune activité n'est en cours.
- * @param {(type: string, niveau: number) => Promise<void>} definir
+ * @param {(niveau: number) => Promise<void>} definir
  */
 export function creerRoue({ contexte, definir }) {
   const bouton = el('button', {
@@ -119,7 +119,7 @@ function ouvrir(etat, definir) {
     el('div', { style: { display: 'flex', gap: '6px' } }, ...segments),
     el('div', {
       style: { fontSize: '14px', color: 'var(--u-texte-doux)', textAlign: 'center' }
-    }, "S'appliquera à l'exercice suivant."),
+    }, 'Le changement s’appliquera dès l’exercice suivant, pour ce jeu seulement.'),
     el('div', {
       style: { display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }
     }, annuler, valider)
@@ -146,7 +146,7 @@ function ouvrir(etat, definir) {
   valider.addEventListener('pointerdown', async () => {
     anim.appui(valider);
     audio.son('juste');
-    await definir(etat.type, choisi);
+    await definir(choisi);
     fermer();
   });
 }

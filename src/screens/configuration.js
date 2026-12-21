@@ -45,11 +45,11 @@ export async function creer() {
   const valider = el('button', {
     class: 'bouton bouton--primaire', type: 'button',
     style: { minWidth: '220px' }
-  }, "C'est parti");
+  }, 'Commencer');
 
   const plus = el('button', {
     class: 'bouton', type: 'button'
-  }, '+ Un enfant de plus');
+  }, 'Ajouter un enfant');
 
   function majValider() {
     const prets = fiches.filter((f) => f.valeur().prenom).length;
@@ -80,11 +80,11 @@ export async function creer() {
       el('h1', {
         class: 'titre',
         style: { textAlign: 'center', fontSize: 'clamp(26px, 4vw, 46px)' }
-      }, 'Qui va jouer ?'),
+      }, 'Qui sont les joueurs ?'),
       el('p', {
         class: 'sous-titre',
         style: { textAlign: 'center', maxWidth: '46ch', margin: '0 auto' }
-      }, "À remplir une seule fois. Ces informations restent sur cet iPad et ne sont envoyées nulle part."),
+      }, 'Cette page ne se remplit qu’une seule fois. Les prénoms et les âges restent sur cet appareil : ils ne sont envoyés nulle part.'),
       rangee,
       el('div', {
         style: { display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }

@@ -49,7 +49,7 @@ export async function creer({ bilan }) {
   )));
 
   const encore = el('button', { class: 'bouton bouton--primaire', type: 'button' },
-    'Encore une séance');
+    'Jouer encore');
   encore.addEventListener('pointerdown', async () => {
     anim.appui(encore);
     audio.son('juste');
@@ -57,7 +57,7 @@ export async function creer({ bilan }) {
     await aller('domaines', { profil });
   }, { once: true });
 
-  const fini = el('button', { class: 'bouton', type: 'button' }, "C'est fini");
+  const fini = el('button', { class: 'bouton', type: 'button' }, 'Terminer');
   fini.addEventListener('pointerdown', async () => {
     anim.appui(fini);
     audio.son('tap');
@@ -68,7 +68,7 @@ export async function creer({ bilan }) {
   const titre = el('h1', {
     class: 'titre',
     style: { textAlign: 'center', margin: '0' }
-  }, `Bravo ${profil.prenom} !`);
+  }, `Bravo, ${profil.prenom} !`);
 
   const medaille = el('div', {
     style: {
@@ -100,8 +100,8 @@ export async function creer({ bilan }) {
       anim.cascade(detail.children, { decalage: 60, depart: 700 });
       // Un « tu as réussi 0 fois » serait exactement la sanction qu'on s'interdit.
       audio.parler(bilan.reussites > 0
-        ? `Bravo ${profil.prenom} ! Tu as réussi ${bilan.reussites} fois.`
-        : `Bravo ${profil.prenom} ! On recommence quand tu veux.`);
+        ? `Bravo, ${profil.prenom} ! Tu as réussi ${bilan.reussites} ${bilan.reussites > 1 ? 'exercices' : 'exercice'}.`
+        : `Bravo, ${profil.prenom} ! Nous rejouerons quand tu voudras.`);
     }
   };
 }

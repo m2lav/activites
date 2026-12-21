@@ -26,7 +26,7 @@
   <h1>Contrôle des activités</h1>
   <p class="intro">
     Monte chaque activité du catalogue pour de vrai, à trois niveaux, et signale
-    la moindre erreur. À lancer avant chaque livraison : l'analyse de syntaxe
+    la moindre erreur, puis vérifie que les réponses sont justes. À lancer avant chaque livraison : l'analyse de syntaxe
     seule ne détecte pas un import manquant, elle ne fait que lire la grammaire.
   </p>
   <div id="bilan"></div>
@@ -38,6 +38,17 @@
 <script type="module">
 import * as registre from '../src/activities/index.js';
 import * as audio from '../src/core/audio.js';
+import * as retour from '../src/ui/retour.js';
+import { demonstration } from '../src/ui/demonstrations.js';
+import { soigner } from '../src/ui/typographie.js';
+import * as sudoku from '../src/activities/sudoku.js';
+import * as tangram from '../src/activities/tangram.js';
+import * as matrices from '../src/activities/matrices.js';
+import * as balance from '../src/activities/balance.js';
+import * as paniers from '../src/activities/paniers.js';
+import * as lecture from '../src/activities/lecture.js';
+import * as morse from '../src/activities/morse.js';
+import { creerSeance } from '../src/core/session.js';
 
 const resultats = document.getElementById('resultats');
 const bilan = document.getElementById('bilan');
@@ -98,10 +109,180 @@ for (const module of registre.CATALOGUE) {
   if (souci) erreurs.push(`${meta?.id} — ${souci}`);
 }
 
+/* =========================================================================
+   Justesse des exercices
+   ========================================================================= */
+
+function verifier(nom, test) {
+  const soucis = [];
+  let detail = '';
+  try { detail = test((m) => soucis.push(m)) || ''; } catch (e) { soucis.push(e.message || String(e)); }
+  ligne(nom, !soucis.length, soucis.length ? [...new Set(soucis)].slice(0, 6).join(' | ') : detail);
+  for (const m of new Set(soucis)) erreurs.push(`${nom} — ${m}`);
+}
+
+const mots = (t) => t.toLowerCase().split(/[^a-zà-öø-ÿœ0-9]+/).filter(Boolean);
+const contient = (texte, cherche) => ` ${mots(texte).join(' ')} `.includes(` ${mots(cherche).join(' ')} `);
+const doublons = (l) => l.filter((x, i) => l.indexOf(x) !== i);
+
+/* Les phrases écrites à la main : français, nœuds, histoire. */
+for (const id of ['dictee', 'accords', 'conjugaison', 'vocabulaire', 'noeuds', 'culture']) {
+  const { PALIERS } = await import(`../src/activities/${id}.js`);
+  verifier(`Questions : ${id}`, (souci) => {
+    const toutes = PALIERS.flatMap((p) => p.questions);
+    for (const d of doublons(toutes.map((q) => q.phrase || q.enonce))) souci(`question en double : ${d}`);
+    for (const q of toutes) {
+      const t = q.phrase || q.enonce;
+      for (const texte of [t, q.regle, q.explication].filter(Boolean)) {
+        if (/  |\.\.|'/.test(texte)) souci(`typographie : ${texte}`);
+        if (!/[.?!»]$/.test(texte)) souci(`ponctuation finale : ${texte}`);
+      }
+      if (q.forme === 'ordre') { if (doublons(q.etapes).length) souci(`étape en double : ${t}`); continue; }
+      if (q.options.length !== 3 || doublons(q.options).length) souci(`propositions : ${t}`);
+      if (q.options.filter((o) => o === q.reponse).length !== 1) souci(`réponse absente : ${t}`);
+      if (q.phrase && q.phrase.split('___').length !== 2) souci(`trou : ${t}`);
+      if (q.phrase && !q.regle) souci(`règle absente : ${t}`);
+      if (q.regle && contient(q.regle, q.reponse)) souci(`la règle donne « ${q.reponse} » : ${q.regle}`);
+    }
+    return `${toutes.length} questions, ${PALIERS.length} paliers`;
+  });
+}
+
+verifier('Sudoku : une seule solution', (souci) => {
+  const trous = [];
+  for (let n = 1; n <= 10; n++) {
+    let vides = 0;
+    for (let i = 0; i < 25; i++) {
+      const g = sudoku.generer(n);
+      if (sudoku.compterSolutions(g.grille) !== 1) souci(`niveau ${n} : plusieurs solutions`);
+      vides += g.grille.flat().filter((v) => v === null).length;
+    }
+    trous.push((vides / 25).toFixed(1));
+  }
+  return `cases à trouver par niveau : ${trous.join(' · ')}`;
+});
+
+verifier('Tangram : pièces', (souci) => {
+  let jumelles = 0;
+  for (let n = 1; n <= 10; n++) for (let i = 0; i < 30; i++) {
+    const e = tangram.generer(n);
+    const pieces = e.pieces;
+    const cases = pieces.reduce((s, p) => s + p.cases.length, 0);
+    if (cases !== e.cote * e.cote) souci(`niveau ${n} : ${cases} cases pour ${e.cote} × ${e.cote}`);
+    if (doublons(pieces.map(tangram.empreinte)).length) jumelles++;
+  }
+  return `${jumelles} figures sur 300 avec des pièces jumelles, désormais acceptées aux deux places`;
+});
+
+verifier('Case manquante : propositions', (souci) => {
+  for (let n = 1; n <= 10; n++) for (let i = 0; i < 60; i++) {
+    const q = matrices.construire(n);
+    if (q.options.length !== 4) souci(`niveau ${n} : ${q.options.length} propositions`);
+    if (q.options.filter((o) => q.memes(o, q.solution)).length !== 1) souci(`niveau ${n} : réponse ambiguë`);
+    if (n >= 7 && !q.options.some((o) => o.f === q.solution.f && o.c === q.solution.c && o.t !== q.solution.t)) {
+      souci(`niveau ${n} : la taille ne sert à rien`);
+    }
+  }
+  return 'quatre propositions, une seule juste, la taille compte dès le niveau 7';
+});
+
+verifier('Balance : réponses', (souci) => {
+  const vues = [];
+  for (let n = 1; n <= 10; n++) {
+    const s = new Set();
+    for (let i = 0; i < 80; i++) {
+      const q = balance.construire(n);
+      const total = q.equilibres.reduce((p, e) => p * e.gauche.nombre, 1) * q.question.nombre;
+      if (total !== q.reponse) souci(`niveau ${n} : ${total} au lieu de ${q.reponse}`);
+      s.add(q.reponse);
+    }
+    vues.push(s.size);
+  }
+  return `réponses différentes par niveau : ${vues.join(' · ')}`;
+});
+
+verifier('Règle secrète : dessins', (souci) => {
+  for (const g of paniers.REGLES) {
+    if (doublons([...g.oui, ...g.non]).length) souci(`dessin des deux côtés : ${g.nom}`);
+  }
+  for (let i = 0; i < 200; i++) {
+    const e = paniers.generer(1 + (i % 10));
+    if (doublons([...e.exemples, ...e.suite].map((x) => x.objet)).length) souci('dessin répété');
+    if (new Set(e.suite.map((x) => x.gauche)).size !== 2) souci('un seul côté');
+  }
+  return `${paniers.REGLES.length} règles`;
+});
+
+verifier('Lecture : mots et images', (souci) => {
+  const trie = (m) => [...m].sort().join('');
+  for (const d of doublons(lecture.MOTS.map((x) => x.i))) souci(`image en double : ${d}`);
+  for (const d of doublons(lecture.MOTS.map((x) => trie(x.m)))) souci(`mêmes lettres : ${d}`);
+  for (const x of lecture.MOTS) for (const a of x.autres || []) {
+    if (trie(a) !== trie(x.m)) souci(`${a} n’a pas les lettres de ${x.m}`);
+  }
+  return `${lecture.MOTS.length} mots`;
+});
+
+verifier('Morse : propositions', (souci) => {
+  for (let i = 0; i < 400; i++) {
+    const m = morse.ALPHABET;
+    if (doublons(Object.values(m)).length || Object.keys(m).length !== 26) souci('alphabet');
+  }
+  return '26 lettres, 26 signaux différents';
+});
+
+verifier('Séance : enchaînement', (souci) => {
+  const parts = [];
+  for (const age of [4, 6, 8]) {
+    let suites = 0, detente = 0, total = 0, rep = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = creerSeance({ profil: { id: 'x', age }, niveaux: {}, dureeMinutes: 15 });
+      let avant = null; const vus = [];
+      for (let m = s.prochaine(); m; m = s.prochaine()) {
+        if (m.id === avant) suites++;
+        if (m.categorie === 'detente') detente++;
+        total++; avant = m.id; vus.push(m.id);
+      }
+      rep += doublons(vus).length;
+    }
+    if (suites) souci(`${age} ans : même jeu deux fois de suite`);
+    parts.push(`${age} ans : ${Math.round((detente / total) * 100)} % de détente, ${(rep / 60).toFixed(1)} jeu répété par séance`);
+  }
+  return parts.join(' · ');
+});
+
+verifier('Consignes animées', (souci) => {
+  const sans = [];
+  for (const { meta } of registre.CATALOGUE) {
+    const d = demonstration(meta.id, {});
+    if (!d && meta.ages[0] <= 4) souci(`${meta.nom} : aucune démonstration`);
+    if (!d) sans.push(meta.nom);
+  }
+  return `sans démonstration, car réservés aux lecteurs : ${sans.join(', ')}`;
+});
+
+verifier('Typographie', (souci) => {
+  const t = soigner("Qu'en dis-tu ? « Oui » : c'est l'idée !");
+  if (t !== 'Qu’en dis-tu\u202F? «\u00A0Oui\u00A0»\u00A0: c’est l’idée\u202F!') souci(t);
+  return t;
+});
+
+verifier('Appuis répétés', (souci) => {
+  const hote = document.createElement('div');
+  const bouton = document.createElement('button');
+  hote.append(bouton); scene.append(hote);
+  let n = 0;
+  bouton.addEventListener('pointerdown', () => { n++; retour.reussite(hote, 'Bravo !'); });
+  for (let i = 0; i < 4; i++) bouton.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+  hote.remove();
+  if (n !== 1) souci(`quatre appuis ont compté ${n} fois`);
+  return 'quatre appuis sur la bonne réponse : une seule réussite';
+});
+
 bilan.className = 'bilan ' + (erreurs.length ? 'ko' : 'ok');
 bilan.textContent = erreurs.length
-  ? `${erreurs.length} activité(s) en défaut sur ${registre.CATALOGUE.length}`
-  : `Les ${registre.CATALOGUE.length} activités montent correctement.`;
+  ? `${erreurs.length} ${erreurs.length > 1 ? 'défauts' : 'défaut'} à corriger`
+  : `Les ${registre.CATALOGUE.length} activités fonctionnent, et leurs réponses sont justes.`;
 
 // Lisible depuis la console ou depuis un pilotage automatique.
 window.__controle = { total: registre.CATALOGUE.length, erreurs };

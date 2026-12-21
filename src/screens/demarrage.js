@@ -15,7 +15,7 @@ import { aller } from '../core/router.js';
 
 export async function creer() {
   const titre = el('h1', { class: 'titre' }, 'Bonjour !');
-  const invite = el('p', { class: 'sous-titre' }, "Touche l'écran pour commencer");
+  const invite = el('p', { class: 'sous-titre' }, 'Touche l’écran pour commencer');
 
   const pastille = el('div', {
     class: 'respire',
@@ -74,7 +74,7 @@ export async function creer() {
     } catch (e) {
       // On rouvre la porte : un second tap doit pouvoir réessayer.
       parti = false;
-      invite.textContent = "Touche l'écran pour commencer";
+      invite.textContent = 'Touche l’écran pour commencer';
       signaler(e);
     }
   };

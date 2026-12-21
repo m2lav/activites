@@ -24,7 +24,7 @@ export const meta = {
   domaine: "maths",
   ages: [6, 12],
   duree: 85,
-  consigne: 'Équilibre la balance : combien en faut-il ?'
+  consigne: 'Combien en faut-il pour que la balance reste en équilibre ?'
 };
 
 const OBJETS = ['🍎', '🍋', '🍇', '🥕', '🌰'];
@@ -33,7 +33,7 @@ const hasard = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 const piocher = (l) => l[Math.floor(Math.random() * l.length)];
 
 export function apercu(niveau) {
-  return niveau >= 7 ? 'deux équilibres à enchaîner' : 'un équilibre';
+  return niveau >= 7 ? 'deux balances à relier' : 'une seule balance';
 }
 
 export function generer(niveau) {
@@ -44,15 +44,17 @@ export function generer(niveau) {
  * Une question, en une ou deux étapes.
  * Les nombres restent petits : l'intérêt est le raisonnement, pas le calcul.
  */
-function construire(niveau) {
+export function construire(niveau) {
   const [a, b, c] = [...OBJETS].sort(() => Math.random() - 0.5);
   const deuxEtapes = niveau >= 7;
 
   // a × rapport1 = b
-  const rapport1 = hasard(2, niveau <= 4 ? 3 : 4);
+  // La difficulté monte vraiment : les niveaux 1 à 4 ne donnaient que deux
+  // réponses possibles, toujours 4 ou 6.
+  const rapport1 = hasard(2, [3, 3, 4, 4, 5, 5, 3, 4, 4, 5][Math.min(10, Math.max(1, Math.round(niveau))) - 1]);
 
   if (!deuxEtapes) {
-    const combien = hasard(2, niveau <= 4 ? 2 : 3);
+    const combien = niveau <= 2 ? hasard(1, 2) : niveau <= 4 ? hasard(2, 3) : hasard(2, 4);
     const reponse = rapport1 * combien;
     return {
       equilibres: [{ gauche: { objet: a, nombre: rapport1 }, droite: { objet: b, nombre: 1 } }],
@@ -205,10 +207,10 @@ export function monter(conteneur, exercice, ctx) {
     audio.son('presque');
     anim.nonNon(bouton);
 
-    if (essais === 1) { retour.echec(conteneur, 'Regarde la première balance'); return; }
+    if (essais === 1) { retour.echec(conteneur, 'Regarde bien la balance du haut.'); return; }
 
     erreurs++;
-    retour.reponseMontree(conteneur, `C’était ${q.reponse}`);
+    retour.reponseMontree(conteneur, `La réponse était ${q.reponse}`);
     attendre(nouvelle, retour.DUREE_REPONSE);
   }
 

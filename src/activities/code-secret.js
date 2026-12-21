@@ -27,7 +27,7 @@ export const meta = {
   domaine: "logique",
   ages: [7, 12],
   duree: 100,
-  consigne: 'Trouve le code. Vert : bien placé. Orange : mal placé.'
+  consigne: 'Découvre le code caché. Point vert : bonne couleur, bonne place. Point orange : bonne couleur, mauvaise place.'
 };
 
 const PALETTE = ['#e03131', '#1c7ed6', '#2fa84f', '#e8b900', '#9b5de5', '#f06595'];
@@ -42,7 +42,7 @@ const ESSAIS_MAX = 6;
 
 export function apercu(niveau) {
   const [longueur, couleurs] = PALIERS[Math.min(10, Math.max(1, Math.round(niveau))) - 1];
-  return `${longueur} cases, ${couleurs} couleurs`;
+  return `${longueur} cases et ${couleurs} couleurs`;
 }
 
 export function generer(niveau) {
@@ -164,8 +164,8 @@ export function monter(conteneur, exercice, ctx) {
   function majCompteur() {
     const restants = Math.max(0, ESSAIS_MAX - essais);
     compteurEssais.textContent = essais === 0
-      ? `Trouve le code en ${ESSAIS_MAX} essais`
-      : `Essai ${essais + 1} sur ${ESSAIS_MAX} — encore ${restants}`;
+      ? `Tu as ${ESSAIS_MAX} essais pour découvrir le code`
+      : (restants === 1 ? 'Dernier essai !' : `Il te reste ${restants} essais`);
   }
 
   function dessinerEnCours() {
@@ -192,7 +192,7 @@ export function monter(conteneur, exercice, ctx) {
         style: { minHeight: '48px', padding: '0 20px', marginLeft: '10px', fontSize: '18px' },
         disabled: proposition.length < courant.longueur,
         onpointerdown: () => valider()
-      }, 'Essayer')
+      }, 'Valider')
     );
   }
 
@@ -228,7 +228,7 @@ export function monter(conteneur, exercice, ctx) {
     if (resultat.bien === courant.longueur) {
       reussites++;
       audio.son('recompense');
-      retour.reussite(conteneur, 'Code trouvé !');
+      retour.reussite(conteneur, 'Tu as percé le code !');
       attendre(rejouer, retour.DUREE_REUSSITE);
       return;
     }
@@ -241,8 +241,8 @@ export function monter(conteneur, exercice, ctx) {
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
           padding: '6px', color: 'var(--u-orange-presque)', fontWeight: '700'
         }
-      }, 'Le code :', ...courant.code.map((c) => pastille(c, 22))));
-      retour.reponseMontree(conteneur, 'Le voilà !');
+      }, 'Le code était :', ...courant.code.map((c) => pastille(c, 22))));
+      retour.reponseMontree(conteneur, 'Voici le code secret');
       attendre(rejouer, retour.DUREE_REPONSE);
       return;
     }

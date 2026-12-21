@@ -19,25 +19,28 @@ import * as audio from '../core/audio.js';
 import * as anim from '../core/anim.js';
 import * as retour from '../ui/retour.js';
 import { creerMinuterie } from './minuterie.js';
+import { melanger, tirer } from './tirage.js';
 
 export const meta = {
   id: 'paniers',
-  nom: 'Les deux paniers',
+  nom: 'La règle secrète',
   type: 'logique',
   categorie: 'effort',
   domaine: "logique",
   ages: [4, 10],
   duree: 80,
-  consigne: 'Devine dans quel panier chaque objet va.'
+  consigne: 'Le panier suit une règle secrète. Observe les exemples, puis range chaque dessin : panier ou caisse ?'
 };
 
 /*
-   Chaque règle donne deux familles d'objets. Les paniers portent un symbole
-   neutre : c'est bien la règle qu'on cherche, pas une étiquette à lire.
+   Chaque règle sépare ce qui va dans le panier (« oui ») de ce qui va dans la
+   caisse (« non »). Aucun dessin ne doit prêter à discussion : la tortue, qui
+   vit dans l'eau ou sur terre selon l'espèce, a été retirée, comme le ballon,
+   qui flotte plus qu'il ne vole.
 */
-const REGLES = [
+export const REGLES = [
   {
-    difficulte: 1, nom: 'les animaux et le reste',
+    difficulte: 1, nom: 'les animaux',
     oui: ['🐶', '🐱', '🐭', '🦊', '🐸', '🐢', '🐝', '🦋'],
     non: ['🍎', '🚗', '⛵', '🎈', '📖', '🔑', '🌻', '🪁']
   },
@@ -47,8 +50,13 @@ const REGLES = [
     non: ['🚗', '📖', '🔑', '🎈', '⛵', '🪁', '🧦', '🪑']
   },
   {
+    difficulte: 1, nom: 'les vêtements',
+    oui: ['🧦', '👗', '🧤', '🧣', '👕', '👟', '🎩', '👖'],
+    non: ['🍎', '🚗', '🪑', '📖', '🌻', '⛵', '🐟', '🔑']
+  },
+  {
     difficulte: 2, nom: 'ce qui vole',
-    oui: ['🦋', '🐝', '🕊️', '✈️', '🎈', '🪁', '🦅', '🚁'],
+    oui: ['🦋', '🐝', '🕊️', '✈️', '🪁', '🦅', '🚁', '🦉'],
     non: ['🐢', '🚗', '⛵', '🐟', '🪑', '🍎', '🚂', '🦔']
   },
   {
@@ -57,39 +65,58 @@ const REGLES = [
     non: ['⛵', '🐟', '🌻', '📖', '🦋', '🍎', '🪑', '🔑']
   },
   {
+    difficulte: 2, nom: 'ce qui est rouge',
+    oui: ['🍎', '🍓', '🍅', '🚒', '🌹', '🐞', '🍒', '❤️'],
+    non: ['🍌', '🐸', '🥦', '🌻', '🐳', '🥕', '🍋', '🌳']
+  },
+  {
+    difficulte: 2, nom: 'les instruments de musique',
+    oui: ['🎸', '🥁', '🎺', '🎻', '🎹', '🎷', '🪗', '🪕'],
+    non: ['🔑', '🍎', '🚗', '📖', '🪑', '🌻', '🎈', '🧦']
+  },
+  {
     difficulte: 3, nom: 'ce qui vit dans l’eau',
-    oui: ['🐟', '🐙', '🦈', '🐬', '🦀', '🐠', '🐳', '🦭'],
-    non: ['🦊', '🐝', '🌻', '🚗', '🦋', '🐢', '🪁', '🍎']
+    oui: ['🐟', '🐙', '🦈', '🐬', '🦀', '🐠', '🐳', '🦑'],
+    non: ['🦊', '🐝', '🐰', '🦔', '🦋', '🐘', '🦉', '🐱']
   },
   {
     difficulte: 3, nom: 'ce qui pousse dans la terre',
     oui: ['🌻', '🌳', '🌷', '🥕', '🍄', '🌵', '🌾', '🍀'],
     non: ['🚗', '🐶', '⛵', '🔑', '🎈', '📖', '🧦', '🐟']
+  },
+  {
+    difficulte: 3, nom: 'ce qui n’a pas de pattes',
+    oui: ['🐟', '🐍', '🐌', '🐳', '🐬', '🦈', '🐠', '🪱'],
+    non: ['🐶', '🐘', '🐝', '🦋', '🦔', '🦅', '🐢', '🦀']
   }
 ];
 
-const piocher = (l) => l[Math.floor(Math.random() * l.length)];
+const DANS = { true: 'dans le panier', false: 'dans la caisse' };
 
 export function apercu(niveau) {
+  return `${reglesDuNiveau(niveau).length} règles possibles`;
+}
+
+function reglesDuNiveau(niveau) {
   const n = Math.min(10, Math.max(1, Math.round(niveau)));
   const max = n <= 3 ? 1 : n <= 6 ? 2 : 3;
-  return `règles jusqu’au niveau ${max}`;
+  return REGLES.filter((r) => r.difficulte <= max);
 }
 
 export function generer(niveau) {
   const n = Math.min(10, Math.max(1, Math.round(niveau)));
-  const max = n <= 3 ? 1 : n <= 6 ? 2 : 3;
-  const candidates = REGLES.filter((r) => r.difficulte <= max);
-  const regle = piocher(candidates);
+  const regle = tirer('regles', reglesDuNiveau(n), (r) => r.nom);
 
-  // Une série alternée, pour que la règle se laisse voir rapidement.
-  const combien = 6;
-  const suite = Array.from({ length: combien }, (_, i) => {
-    const dansOui = i % 2 === 0 ? Math.random() < 0.6 : Math.random() < 0.4;
-    return { objet: piocher(dansOui ? regle.oui : regle.non), gauche: dansOui };
-  });
+  // Un exemple déjà rangé de chaque côté, puis trois dessins par côté : aucune
+  // répétition, et jamais une série entière du même côté.
+  const oui = melanger(regle.oui), non = melanger(regle.non);
+  const exemples = [{ objet: oui.pop(), gauche: true }, { objet: non.pop(), gauche: false }];
+  const suite = melanger([
+    ...oui.slice(0, 3).map((objet) => ({ objet, gauche: true })),
+    ...non.slice(0, 3).map((objet) => ({ objet, gauche: false }))
+  ]);
 
-  return { niveau: n, regle, suite };
+  return { niveau: n, regle, exemples, suite };
 }
 
 export function monter(conteneur, exercice, ctx) {
@@ -127,7 +154,8 @@ export function monter(conteneur, exercice, ctx) {
     const contenu = el('div', {
       style: {
         display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center',
-        maxWidth: '200px', minHeight: '34px', fontSize: '24px', lineHeight: '1'
+        maxWidth: '220px', minHeight: '76px', alignContent: 'flex-start',
+        fontSize: '32px', lineHeight: '1.1'
       }
     });
 
@@ -135,7 +163,7 @@ export function monter(conteneur, exercice, ctx) {
       class: 'carte', type: 'button',
       style: {
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
-        padding: '16px 20px', minWidth: 'clamp(140px, 22vw, 230px)',
+        padding: '16px 20px', minWidth: 'clamp(170px, 24vw, 260px)',
         cursor: 'pointer', font: 'inherit', color: 'inherit'
       }
     },
@@ -167,6 +195,15 @@ export function monter(conteneur, exercice, ctx) {
     }, gauche.element, droite.element)
   ));
 
+  /** Les exemples : sans eux, le premier dessin se jouait à pile ou face. */
+  function poserExemples() {
+    gauche.contenu.replaceChildren();
+    droite.contenu.replaceChildren();
+    for (const e of courant.exemples) {
+      (e.gauche ? gauche : droite).contenu.append(el('span', {}, e.objet));
+    }
+  }
+
   function montrer() {
     if (fini) return;
     if (index >= courant.suite.length) { serieFinie(); return; }
@@ -186,43 +223,40 @@ export function monter(conteneur, exercice, ctx) {
       audio.son('juste');
       anim.recompense(bouton);
       contenu.append(el('span', {}, item.objet));
-      // Le premier objet ne peut pas être deviné : on ne le fête pas trop fort.
-      if (index > 0) retour.reussite(conteneur, 'Oui !');
+      retour.reussite(conteneur, 'Bien vu !');
       index++;
-      attendre(montrer, index > 0 ? retour.DUREE_REUSSITE : 500);
+      attendre(montrer, retour.DUREE_REUSSITE);
       return;
     }
 
-    // Se tromper fait partie de la méthode : on montre le bon panier et on
-    // avance, sans compter d'erreur sur le tout premier objet.
+    // Se tromper fait partie de la méthode : on montre où il allait, on avance.
     occupe = true;
-    if (index > 0) erreurs++;
+    erreurs++;
     audio.son('presque');
     anim.nonNon(bouton);
-    retour.echec(conteneur, 'C’est l’autre panier');
+    retour.echec(conteneur, `Il allait ${DANS[item.gauche]}.`);
 
     const bon = item.gauche ? gauche : droite;
     bon.contenu.append(el('span', {}, item.objet));
     anim.recompense(bon.element);
     index++;
-    attendre(montrer, retour.DUREE_REPONSE);
+    attendre(montrer, retour.DUREE_ECHEC + 300);
   }
 
   function serieFinie() {
     // On révèle la règle à la fin : c'est le moment où elle s'apprend.
-    retour.reussite(conteneur, courant.regle.nom);
+    retour.reussite(conteneur, `Dans le panier : ${courant.regle.nom}`);
     audio.son('recompense');
-    audio.parler(`C’était ${courant.regle.nom}.`);
+    audio.parler(`Voici la règle. Dans le panier : ${courant.regle.nom}.`);
     attendre(() => {
       if (fini) return;
       // Point de rupture : la série est finie.
       if (minuterie.doitFinir()) { terminer(); return; }
       courant = generer(niveauCourant());
       index = 0;
-      gauche.contenu.replaceChildren();
-      droite.contenu.replaceChildren();
+      poserExemples();
       montrer();
-    }, 2400);
+    }, 3200);
   }
 
   const minuterie = creerMinuterie({
@@ -239,6 +273,7 @@ export function monter(conteneur, exercice, ctx) {
     ctx.surFin({ reussites, erreurs });
   }
 
+  poserExemples();
   montrer();
 
   return function demonter() {

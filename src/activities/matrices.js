@@ -27,18 +27,18 @@ export const meta = {
   domaine: "logique",
   ages: [5, 12],
   duree: 85,
-  consigne: 'Trouve ce qui manque dans la case vide.'
+  consigne: 'Observe les lignes et les colonnes, puis complète la case vide.'
 };
 
 const FORMES = ['cercle', 'carre', 'triangle'];
 const COULEURS = ['var(--u-primaire)', 'var(--u-secondaire)', 'var(--u-accent)'];
-const TAILLES = [0.62, 0.82, 1];
+const TAILLES = [0.46, 0.72, 1];     // écarts francs : on doit les voir sans mesurer
 
 const piocher = (l) => l[Math.floor(Math.random() * l.length)];
 
 export function apercu(niveau) {
   const { cote, taillesVariables } = reglage(niveau);
-  return `${cote} × ${cote}${taillesVariables ? ' + tailles' : ''}`;
+  return `${cote} lignes de ${cote}${taillesVariables ? ', avec trois tailles' : ''}`;
 }
 
 function reglage(niveau) {
@@ -53,7 +53,7 @@ function reglage(niveau) {
  * Chaque attribut est piloté par la ligne OU par la colonne, jamais par les
  * deux : c'est ce qui rend la règle trouvable.
  */
-function construire(niveau) {
+export function construire(niveau) {
   const { cote, taillesVariables } = reglage(niveau);
 
   const formes = [...FORMES].sort(() => Math.random() - 0.5).slice(0, cote);
@@ -84,14 +84,28 @@ function construire(niveau) {
 
   const memes = (a, b) => a.f === b.f && a.c === b.c && a.t === b.t;
 
-  const options = [solution];
-  const leurres = [
-    { ...solution, f: piocher(formes.filter((f) => f !== solution.f)) || solution.f },
-    { ...solution, c: piocher(couleurs.filter((c) => c !== solution.c)) || solution.c },
-    { f: piocher(formes), c: piocher(couleurs), t: solution.t }
+  /*
+     Quatre propositions, toujours. D'abord celles qui ne diffèrent que par UN
+     attribut : pour les écarter, il faut avoir trouvé chaque règle. Dès que
+     la taille varie, l'une d'elles ne se distingue que par la taille ; sans
+     cela, la taille ne servait à rien.
+  */
+  const autres = (liste, sauf) => liste.filter((v) => v !== sauf);
+  const formesProches = [...autres(formes, solution.f), ...FORMES.filter((f) => !formes.includes(f))];
+  const couleursProches = [...autres(couleurs, solution.c), ...COULEURS.filter((c) => !couleurs.includes(c))];
+
+  const candidats = [
+    { ...solution, f: formesProches[0] },
+    { ...solution, c: couleursProches[0] },
+    taillesVariables
+      ? { ...solution, t: piocher(autres(tailles, solution.t)) }
+      : { ...solution, f: formesProches[0], c: couleursProches[0] },
+    { ...solution, f: formesProches[1] },
+    { ...solution, c: couleursProches[1] }
   ];
-  for (const l of leurres) {
-    if (options.length >= 4) break;
+  const options = [solution];
+  for (const l of candidats) {
+    if (options.length === 4) break;
     if (!options.some((o) => memes(o, l))) options.push(l);
   }
 
@@ -226,12 +240,12 @@ export function monter(conteneur, exercice, ctx) {
     audio.son('presque');
     anim.nonNon(bouton);
 
-    if (essais === 1) { retour.echec(conteneur, 'Regarde les lignes et les colonnes'); return; }
+    if (essais === 1) { retour.echec(conteneur, 'Compare les lignes et les colonnes.'); return; }
 
     erreurs++;
     const bon = [...optionsEl.children][q.options.findIndex((o) => q.memes(o, q.solution))];
     if (bon) { bon.style.borderColor = 'var(--u-vert-ok)'; anim.recompense(bon); }
-    retour.reponseMontree(conteneur, 'La voilà !');
+    retour.reponseMontree(conteneur, 'Voici la bonne réponse');
     attendre(nouvelle, retour.DUREE_REPONSE);
   }
 

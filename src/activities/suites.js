@@ -24,7 +24,7 @@ export const meta = {
   domaine: "logique",
   ages: [4, 12],
   duree: 80,
-  consigne: 'Observe bien, puis choisis la bonne réponse.'
+  consigne: 'Observe bien, puis trouve ce qui vient ensuite.'
 };
 
 const FORMES = ['cercle', 'carre', 'triangle'];
@@ -35,9 +35,9 @@ const piocher = (l) => l[hasard(l.length)];
 
 export function apercu(niveau) {
   const n = Math.min(10, Math.max(1, Math.round(niveau)));
-  if (n <= 3) return 'formes qui se répètent';
-  if (n <= 6) return 'formes + nombres simples';
-  return 'nombres, multiples et intrus';
+  if (n <= 3) return 'des formes qui se répètent';
+  if (n <= 6) return 'des formes et des nombres simples';
+  return 'des nombres, des multiples et des intrus';
 }
 
 export function generer(niveau) {
@@ -84,7 +84,7 @@ function suiteFormes(niveau) {
 
   return {
     genre: 'formes',
-    consigne: 'Et après ?',
+    consigne: 'Quelle forme vient ensuite ?',
     serie,
     options: [solution, ...leurres].sort(() => Math.random() - 0.5),
     solution
@@ -111,7 +111,7 @@ function suiteNombres(niveau) {
 
   return {
     genre: 'nombres',
-    consigne: 'Quel nombre vient après ?',
+    consigne: 'Quel nombre vient ensuite ?',
     serie,
     options: [solution, ...leurres].sort(() => Math.random() - 0.5),
     solution
@@ -139,7 +139,7 @@ function intrus(niveau) {
 
   return {
     genre: 'intrus',
-    consigne: 'Lequel ne va pas avec les autres ?',
+    consigne: 'Un intrus s’est glissé ici. Lequel ?',
     serie: null,
     options,
     solution: different
@@ -281,10 +281,10 @@ export function monter(conteneur, exercice, ctx) {
     anim.nonNon(bouton);
 
     if (essais === 1) {
-      retour.echec(conteneur, 'Regarde encore !');
+      retour.echec(conteneur, 'Regarde encore une fois.');
     } else {
       erreurs++;
-      retour.reponseMontree(conteneur, 'On regarde ensemble');
+      retour.reponseMontree(conteneur, 'Voici la bonne réponse');
       // Autocorrection : la bonne réponse se signale d'elle-même.
       const bon = [...optionsEl.children][q.options.findIndex((o) => memeItem(o, q.solution))];
       if (bon) {

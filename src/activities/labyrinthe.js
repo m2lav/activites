@@ -27,7 +27,7 @@ export const meta = {
   domaine: "loisir",
   ages: [3, 12],
   duree: 70,
-  consigne: "Glisse ton doigt jusqu'au drapeau."
+  consigne: 'Trace le chemin avec ton doigt, jusqu’au drapeau.'
 };
 
 // Calé sur le brief : niveau 2 → 5×5, niveau 5 → 9×9, niveau 9 → 15×15.
@@ -42,7 +42,7 @@ const DIRECTIONS = [
 
 export function apercu(niveau) {
   const t = TAILLES[Math.min(10, Math.max(1, Math.round(niveau))) - 1];
-  return `${t} × ${t}${niveau <= 2 ? ' — un seul chemin' : ''}`;
+  return `${t} × ${t}${niveau <= 2 ? ', un seul chemin' : ''}`;
 }
 
 /* ---- Génération -------------------------------------------------------- */
@@ -281,7 +281,7 @@ export function monter(conteneur, exercice, ctx) {
     compteur.textContent = `${reussites} ✓`;
     audio.son('recompense');
     anim.recompense(pion);
-    retour.reussite(conteneur, 'Sortie trouvée !');
+    retour.reussite(conteneur, 'Tu as trouvé la sortie !');
     attendre(() => {
       if (fini) return;
       // Point de rupture : labyrinthe résolu. On ne coupe jamais avant.

@@ -27,7 +27,7 @@ export const meta = {
   domaine: "logique",
   ages: [3, 7],
   duree: 70,
-  consigne: 'Range et associe.'
+  consigne: 'Touche les dessins, du plus petit au plus grand.'
 };
 
 const OBJETS = ['🍎', '🐞', '⭐', '🐟', '🌻', '🦕', '🚗', '🎈', '🐘', '🦋', '🍄', '⛵'];
@@ -36,12 +36,12 @@ const piocher = (l) => l[Math.floor(Math.random() * l.length)];
 
 export function apercu(niveau) {
   const n = Math.min(10, Math.max(1, Math.round(niveau)));
-  return `${2 + Math.min(4, Math.floor(n / 2))} éléments`;
+  return `${2 + Math.min(4, Math.floor(n / 2))} dessins à ranger`;
 }
 
 const CONSIGNES = {
-  taille: 'Touche les objets du plus petit au plus grand.',
-  ombre: 'Trouve celui qui va dans l’ombre.'
+  taille: 'Touche les dessins, du plus petit au plus grand.',
+  ombre: 'À qui appartient cette ombre ?'
 };
 
 /*
@@ -155,6 +155,7 @@ export function monter(conteneur, exercice, ctx) {
           erreurs++;
           audio.son('presque');
           anim.nonNon(b);
+          retour.echec(conteneur, 'Il y en a un plus petit.');
         }
       });
       return b;
@@ -194,7 +195,7 @@ export function monter(conteneur, exercice, ctx) {
       b.addEventListener('pointerdown', () => {
         if (fini) return;
         if (o === bon) gagne(b);
-        else { erreurs++; audio.son('presque'); anim.nonNon(b); retour.echec(conteneur, 'Pas celui-là !'); }
+        else { erreurs++; audio.son('presque'); anim.nonNon(b); retour.echec(conteneur, 'Regarde bien le contour.'); }
       });
       return b;
     }));

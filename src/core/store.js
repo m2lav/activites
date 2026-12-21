@@ -11,10 +11,17 @@
 const NOM_BASE = 'activites-enfants';
 const VERSION_BASE = 1;
 
-/** Les sept axes de difficulté. Un niveau 1-10 par enfant ET par axe. */
+/** Les sept familles de difficulté : elles donnent le niveau de DÉPART. */
 export const TYPES_ACTIVITE = [
   'calcul_mental', 'lecture', 'logique', 'labyrinthe', 'memoire', 'adresse', 'culture'
 ];
+
+/**
+ * Chaque jeu a ensuite son propre niveau. Régler le morse changeait celui de
+ * l'histoire, et régler le tangram changeait celui des étoiles : seuls les
+ * jeux jamais réglés suivent encore le niveau de leur famille.
+ */
+export const cleJeu = (id) => `jeu:${id}`;
 
 /*
    Aucun prénom n'est écrit ici, volontairement.
@@ -208,7 +215,7 @@ export async function exporterJSON() {
 export async function importerJSON(texte) {
   const d = typeof texte === 'string' ? JSON.parse(texte) : texte;
   if (d?.format !== 'activites-enfants') {
-    throw new Error("Ce fichier n'est pas une sauvegarde de l'application.");
+    throw new Error('Ce texte n’est pas une sauvegarde de l’application.');
   }
   for (const nom of ['profils', 'difficulte', 'sessions', 'reglages']) {
     await vider(nom);

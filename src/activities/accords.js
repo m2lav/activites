@@ -7,93 +7,128 @@
    Progression : pluriel, féminin, féminin pluriel, puis cas mélangés.
    ========================================================================= */
 
-import { creerExercice, selonNiveau } from './francais.js';
-
-/* ---- 1. Le pluriel s'entend parfois, souvent pas ----------------------- */
+import { creerExercice } from './francais.js';
 
 const PLURIEL = [
-  { phrase: 'Les ___ sont dans le jardin.',
-    options: ['chat', 'chats', 'chates'], reponse: 'chats',
-    regle: 'Après « les », le nom se met au pluriel : on ajoute un S.' },
-  { phrase: 'Il a vu deux grands ___.',
-    options: ['arbre', 'arbres', 'arbrs'], reponse: 'arbres',
-    regle: 'Deux, trois, plusieurs… : le nom prend un S.' },
-  { phrase: 'Les arbres sont très ___.',
-    options: ['grand', 'grands', 'grandes'], reponse: 'grands',
-    regle: 'L’adjectif s’accorde avec le nom : arbres est masculin pluriel, donc grands.' },
-  { phrase: 'Mes ___ sont partis en forêt.',
-    options: ['cousin', 'cousins', 'cousines'], reponse: 'cousins',
-    regle: 'Mes annonce plusieurs, et « partis » est au masculin : cousins.' }
+  { phrase: 'Les ___ dorment au soleil.',
+    options: ['chats', 'chat', 'chatent'], reponse: 'chats',
+    regle: '« Les » annonce plusieurs animaux : le nom prend un S.' },
+  { phrase: 'Deux grands ___ bordent la rivière.',
+    options: ['arbres', 'arbre', 'arbrent'], reponse: 'arbres',
+    regle: '« Deux » annonce le pluriel : le nom prend un S. La terminaison -ENT est réservée aux verbes.' },
+  { phrase: 'Les sapins sont très ___.',
+    options: ['hauts', 'haut', 'hautes'], reponse: 'hauts',
+    regle: 'Cherche le nom : « sapins » est masculin pluriel, et l’adjectif s’accorde avec lui.' },
+  { phrase: 'Les ___ volent au ras des vagues.',
+    options: ['oiseaux', 'oiseaus', 'oiseau'], reponse: 'oiseaux',
+    regle: 'Les noms qui se terminent par -EAU prennent un X au pluriel.' },
+  { phrase: 'Elle ramasse des ___ au bord de l’eau.',
+    options: ['cailloux', 'caillous', 'caillou'], reponse: 'cailloux',
+    regle: 'Ce nom fait son pluriel comme « bijou » et « genou » : avec un X.' },
+  { phrase: 'Les ___ galopent dans la plaine.',
+    options: ['chevaux', 'chevals', 'cheveaux'], reponse: 'chevaux',
+    regle: 'Au pluriel, les noms en -AL se terminent presque toujours par -AUX.' },
+  { phrase: 'Les toits du village sont ___.',
+    options: ['rouges', 'rouge', 'rougent'], reponse: 'rouges',
+    regle: '« Toits » est au pluriel : l’adjectif prend un S, même si on ne l’entend pas.' },
+  { phrase: 'Plusieurs ___ attendent sur le quai.',
+    options: ['voyageurs', 'voyageur', 'voyageurent'], reponse: 'voyageurs',
+    regle: '« Plusieurs » annonce toujours un pluriel : le nom prend un S.' }
 ];
-
-/* ---- 2. Le féminin ------------------------------------------------------ */
 
 const FEMININ = [
-  { phrase: 'La feuille est ___.',
-    options: ['coloré', 'colorée', 'colorés'], reponse: 'colorée',
-    regle: 'Feuille est féminin : l’adjectif prend un E, même si on ne l’entend pas.' },
-  { phrase: 'La forêt était très ___.',
-    options: ['grand', 'grande', 'grandes'], reponse: 'grande',
-    regle: 'Forêt est féminin : grande avec un E.' },
+  { phrase: 'Une feuille ___ flotte sur l’étang.',
+    options: ['dorée', 'doré', 'dorés'], reponse: 'dorée',
+    regle: '« Feuille » est un nom féminin : l’adjectif prend un E, même si on ne l’entend pas.' },
+  { phrase: 'La forêt est ___ en automne.',
+    options: ['belle', 'beau', 'bel'], reponse: 'belle',
+    regle: '« Forêt » est un nom féminin. L’adjectif change de forme, comme « nouveau » et « nouvelle ».' },
   { phrase: 'Il a trouvé une ___ coquille.',
-    options: ['joli', 'jolie', 'jolis'], reponse: 'jolie',
-    regle: 'Coquille est féminin : jolie prend un E.' },
-  { phrase: 'La mer était ___ ce matin.',
+    options: ['jolie', 'joli', 'jolis'], reponse: 'jolie',
+    regle: '« Coquille » est un nom féminin : l’adjectif prend un E, même si on ne l’entend pas.' },
+  { phrase: 'La mer est ___ ce matin.',
     options: ['calme', 'calmes', 'calmé'], reponse: 'calme',
-    regle: 'Calme se termine déjà par E : il ne change pas au féminin.' }
+    regle: 'Au masculin, cet adjectif se termine déjà par un E : il ne change pas au féminin.' },
+  { phrase: 'La nuit est claire et ___.',
+    options: ['fraîche', 'frais', 'fraîches'], reponse: 'fraîche',
+    regle: '« Nuit » est féminin singulier. L’adjectif change de son, comme « blanc » et « blanche ».' },
+  { phrase: 'Mon histoire ___ parle d’un dragon.',
+    options: ['préférée', 'préféré', 'préférer'], reponse: 'préférée',
+    regle: 'On dit « une histoire » : ce nom est féminin, malgré le mot « mon ».' },
+  { phrase: 'La soupe est trop ___.',
+    options: ['salée', 'salé', 'saler'], reponse: 'salée',
+    regle: '« Soupe » est un nom féminin : l’adjectif prend un E, même si on ne l’entend pas.' },
+  { phrase: 'Cette ___ maison appartient à mon oncle.',
+    options: ['vieille', 'vieux', 'vieil'], reponse: 'vieille',
+    regle: '« Maison » est un nom féminin. L’adjectif double son L, comme « pareil » et « pareille ».' }
 ];
-
-/* ---- 3. Féminin pluriel : la faute de la dictée ------------------------- */
 
 const FEMININ_PLURIEL = [
-  { phrase: 'Les arbres perdaient leurs feuilles ___.',
-    options: ['colorés', 'colorées', 'coloré'], reponse: 'colorées',
-    regle: 'Feuilles est féminin ET pluriel : l’adjectif prend E puis S. On ne l’entend pas, on l’écrit.' },
-  { phrase: 'Il a ramassé de ___ feuilles.',
-    options: ['jolis', 'jolies', 'joli'], reponse: 'jolies',
-    regle: 'Feuilles est féminin pluriel : jolies, avec E et S.' },
-  { phrase: 'Les vagues étaient ___ ce jour-là.',
-    options: ['hauts', 'hautes', 'haute'], reponse: 'hautes',
-    regle: 'Vagues est féminin pluriel : hautes.' },
-  { phrase: 'Les petites filles étaient ___.',
-    options: ['content', 'contentes', 'contents'], reponse: 'contentes',
-    regle: 'Filles est féminin pluriel : contentes.' },
+  { phrase: 'Des feuilles ___ tapissent le sentier.',
+    options: ['colorées', 'colorés', 'coloré'], reponse: 'colorées',
+    regle: '« Feuilles » est féminin et pluriel : l’adjectif prend un E, puis un S.' },
+  { phrase: 'Elle ramasse de ___ pommes.',
+    options: ['jolies', 'jolis', 'joli'], reponse: 'jolies',
+    regle: 'L’adjectif est placé avant le nom, mais il s’accorde quand même : « pommes » est féminin et pluriel.' },
+  { phrase: 'Les vagues sont ___ ce soir.',
+    options: ['hautes', 'hauts', 'haute'], reponse: 'hautes',
+    regle: '« Vagues » est féminin et pluriel : l’adjectif prend un E, puis un S.' },
+  { phrase: 'Les petites filles sont ___ de partir.',
+    options: ['contentes', 'contents', 'contente'], reponse: 'contentes',
+    regle: '« Filles » est féminin et pluriel : l’adjectif prend un E, puis un S.' },
   { phrase: 'Elles sont rentrées toutes ___.',
-    options: ['mouillés', 'mouillées', 'mouillée'], reponse: 'mouillées',
-    regle: 'Elles est féminin pluriel : mouillées.' }
+    options: ['mouillées', 'mouillés', 'mouillée'], reponse: 'mouillées',
+    regle: '« Elles » est féminin et pluriel : on ajoute un E, puis un S.' },
+  { phrase: 'Les étoiles sont ___ cette nuit.',
+    options: ['brillantes', 'brillants', 'brillante'], reponse: 'brillantes',
+    regle: '« Étoiles » est féminin et pluriel : l’adjectif prend un E, puis un S.' },
+  { phrase: 'Des nappes ___ couvrent les tables.',
+    options: ['brodées', 'brodés', 'brodée'], reponse: 'brodées',
+    regle: '« Nappes » est féminin et pluriel : l’adjectif prend un E, puis un S.' },
+  { phrase: 'À l’aube, les rues sont ___.',
+    options: ['désertes', 'déserts', 'déserte'], reponse: 'désertes',
+    regle: '« Rues » est féminin et pluriel : l’adjectif prend un E, puis un S.' }
 ];
 
-/* ---- 4. L'adjectif placé avant le nom ---------------------------------- */
-
-const AVANT_LE_NOM = [
-  { phrase: 'De ___ nuages avançaient au-dessus de nous.',
-    options: ['grod', 'gros', 'grosses'], reponse: 'gros',
-    regle: 'Nuages est masculin pluriel. Gros se termine déjà par S : il ne change pas.' },
-  { phrase: 'Les arbres ___ et touffus bordaient le chemin.',
-    options: ['immense', 'immenses', 'immensent'], reponse: 'immenses',
-    regle: 'Arbres est pluriel : immenses prend un S.' },
-  { phrase: 'Il portait de ___ chaussures.',
-    options: ['beau', 'belles', 'beaux'], reponse: 'belles',
-    regle: 'Chaussures est féminin pluriel : belles.' },
-  { phrase: 'Ce sont de ___ garçons.',
-    options: ['petit', 'petits', 'petites'], reponse: 'petits',
-    regle: 'Garçons est masculin pluriel : petits.' },
-  { phrase: 'Les éclairs déchiraient le ciel ___.',
-    options: ['gris', 'grise', 'grit'], reponse: 'gris',
-    regle: 'Ciel est masculin singulier, et gris se termine déjà par S au masculin.' }
+const MELANGE = [
+  { phrase: 'De ___ nuages roulent au-dessus de la mer.',
+    options: ['gros', 'gro', 'grosses'], reponse: 'gros',
+    regle: '« Nuages » est masculin. Au singulier, cet adjectif se termine déjà par un S : il ne change pas.' },
+  { phrase: 'Des chênes ___ dominent la clairière.',
+    options: ['immenses', 'immense', 'immensent'], reponse: 'immenses',
+    regle: '« Chênes » est au pluriel : l’adjectif prend un S. La terminaison -ENT est réservée aux verbes.' },
+  { phrase: 'Il porte de ___ chaussures.',
+    options: ['belles', 'beaux', 'belle'], reponse: 'belles',
+    regle: 'Cherche le nom : « chaussures » est féminin et pluriel.' },
+  { phrase: 'Le ciel est ___ depuis ce matin.',
+    options: ['gris', 'grit', 'gri'], reponse: 'gris',
+    regle: 'Mets l’adjectif au féminin : tu entendras sa dernière lettre.' },
+  { phrase: 'Le roi et la reine sont ___.',
+    options: ['heureux', 'heureuses', 'heureus'], reponse: 'heureux',
+    regle: 'Quand un nom masculin et un nom féminin sont réunis, l’adjectif se met au masculin pluriel.' },
+  { phrase: 'Ma sœur et ma cousine sont ___.',
+    options: ['parties', 'partis', 'partie'], reponse: 'parties',
+    regle: 'Les deux noms sont féminins : l’accord se fait au féminin pluriel.' },
+  { phrase: 'Le chat et le chien sont ___.',
+    options: ['endormis', 'endormi', 'endormies'], reponse: 'endormis',
+    regle: 'Deux noms au singulier, réunis par « et », font un pluriel. Ici, tous deux sont masculins.' },
+  { phrase: 'La lumière des étoiles est ___.',
+    options: ['douce', 'douces', 'doux'], reponse: 'douce',
+    regle: 'Attention au piège : l’adjectif s’accorde avec « lumière », et non avec « étoiles ».' }
 ];
 
-const PALIERS = [PLURIEL, FEMININ, FEMININ_PLURIEL, AVANT_LE_NOM];
+export const PALIERS = [
+  { nom: 'le pluriel', questions: PLURIEL },
+  { nom: 'le féminin', questions: FEMININ },
+  { nom: 'le féminin pluriel', questions: FEMININ_PLURIEL },
+  { nom: 'tous les accords', questions: MELANGE }
+];
 
-const activite = creerExercice({
+export const { meta, generer, monter, apercu } = creerExercice({
   id: 'accords',
   nom: 'Les accords',
   ages: [7, 12],
   duree: 95,
-  consigne: 'Choisis le mot qui s’accorde bien avec le reste.',
-  banque: (niveau) => selonNiveau(PALIERS, niveau),
-  resume: (n) => (n <= 3 ? 'le pluriel'
-    : n <= 6 ? 'le féminin' : n <= 9 ? 'le féminin pluriel' : 'tous les accords')
+  consigne: 'Lis la phrase, puis choisis le mot bien accordé.',
+  paliers: PALIERS
 });
-
-export const { meta, generer, monter, apercu } = activite;

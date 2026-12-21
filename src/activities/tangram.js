@@ -31,7 +31,7 @@ export const meta = {
   domaine: "loisir",
   ages: [4, 12],
   duree: 85,
-  consigne: 'Remets chaque morceau à sa place.'
+  consigne: 'Reconstitue la figure : fais glisser chaque pièce à sa place.'
 };
 
 /** [côté de la grille, nombre de pièces] par niveau. */
@@ -52,7 +52,7 @@ const VOISINS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 export function apercu(niveau) {
   const [cote, pieces] = PALIERS[Math.min(10, Math.max(1, Math.round(niveau))) - 1];
-  return `${pieces} pièces sur ${cote} × ${cote}`;
+  return `${pieces} pièces à placer`;
 }
 
 /** Découpe un carré cote × cote en `nombre` régions d'un seul tenant. */
@@ -115,18 +115,41 @@ export function generer(niveau) {
   return { niveau: n, cote, pieces: decouper(cote, nombre) };
 }
 
-/** Dessine une pièce : ses cases, légèrement détachées, d'une seule couleur. */
-function dessinerPiece(piece, cote, { couleur, creux = false }) {
-  const rects = piece.cases.map((c) =>
-    `<rect x="${c.x * 10 + 0.6}" y="${c.y * 10 + 0.6}" width="8.8" height="8.8" rx="1.6"
-       fill="${creux ? 'none' : couleur}"
-       stroke="${creux ? 'currentColor' : 'none'}" stroke-width="0.9"
-       stroke-dasharray="${creux ? '2.5 2' : '0'}"/>`).join('');
+/** Forme d'une pièce, indépendante de sa place dans la figure. */
+export function empreinte(piece) {
+  return piece.cases.map((c) => `${c.x}.${c.y}`).sort().join(' ');
+}
 
+/** Bords extérieurs d'une pièce : ceux qui ne touchent pas une de ses cases. */
+function contour(piece) {
+  const pleines = new Set(piece.cases.map((c) => `${c.x},${c.y}`));
+  const traits = [];
+  for (const { x, y } of piece.cases) {
+    const X = x * 10, Y = y * 10;
+    if (!pleines.has(`${x},${y - 1}`)) traits.push(`M${X} ${Y}h10`);
+    if (!pleines.has(`${x},${y + 1}`)) traits.push(`M${X} ${Y + 10}h10`);
+    if (!pleines.has(`${x - 1},${y}`)) traits.push(`M${X} ${Y}v10`);
+    if (!pleines.has(`${x + 1},${y}`)) traits.push(`M${X + 10} ${Y}v10`);
+  }
+  return traits.join('');
+}
+
+/**
+ * Dessine une pièce d'un seul tenant, avec son contour.
+ * Le creux montre lui aussi le contour de la pièce attendue : toutes les cases
+ * portaient le même pointillé, et l'on ne pouvait que deviner.
+ */
+function dessinerPiece(piece, cote, { couleur, creux = false }) {
+  const fond = piece.cases.map((c) =>
+    `<rect x="${c.x * 10}" y="${c.y * 10}" width="10.05" height="10.05"/>`).join('');
   return svg(
     `<svg viewBox="0 0 ${piece.largeur * 10} ${piece.hauteur * 10}"
        width="${piece.largeur * cote}" height="${piece.hauteur * cote}"
-       style="display:block">${rects}</svg>`
+       style="display:block;overflow:visible">
+       <g style="fill:${creux ? 'transparent' : couleur}">${fond}</g>
+       <path d="${contour(piece)}" fill="none" stroke-linecap="round" stroke-width="${creux ? 0.9 : 0.7}"
+         style="stroke:${creux ? 'color-mix(in srgb, var(--u-texte) 62%, transparent)' : 'color-mix(in srgb, #000 42%, transparent)'}"/>
+     </svg>`
   );
 }
 
@@ -150,8 +173,8 @@ export function monter(conteneur, exercice, ctx) {
     style: {
       position: 'relative', margin: '0 auto',
       color: 'var(--u-texte-doux)',
-      borderRadius: '10px',
-      background: 'color-mix(in srgb, var(--u-carte) 35%, transparent)'
+      borderRadius: '10px', outline: '4px solid color-mix(in srgb, var(--u-texte) 55%, transparent)',
+      background: 'color-mix(in srgb, var(--u-texte) 10%, var(--u-fond))'
     }
   });
 
@@ -194,7 +217,7 @@ export function monter(conteneur, exercice, ctx) {
         }
       }, dessinerPiece(piece, cote, { creux: true }));
       figure.appendChild(creux);
-      return { element: creux, index: i, prise: false };
+      return { element: creux, index: i, prise: false, empreinte: empreinte(piece) };
     });
 
     // Les pièces arrivent dans un ordre indépendant de la figure.
@@ -210,10 +233,12 @@ export function monter(conteneur, exercice, ctx) {
         surPrise: () => audio.son('tap'),
         surDepot(centre) {
           const cible = cibleLaPlusProche(centre, cibles, cote);
-          if (!cible || cible.index !== i) {
+          // Deux pièces de même forme sont interchangeables : on compare la
+          // forme, et non le numéro de la pièce.
+          if (!cible || cible.empreinte !== empreinte(piece)) {
             erreurs++;
             audio.son('presque');
-            retour.echec(conteneur, 'Pas ici !');
+            retour.echec(conteneur, 'Sa place est ailleurs.', { pause: 0 });
             return false;
           }
 
@@ -241,7 +266,7 @@ export function monter(conteneur, exercice, ctx) {
   }
 
   function figureFinie() {
-    retour.reussite(conteneur, 'Figure complète !');
+    retour.reussite(conteneur, 'La figure est complète !');
     audio.son('recompense');
     attendre(() => {
       if (fini) return;

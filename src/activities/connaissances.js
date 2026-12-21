@@ -21,21 +21,25 @@ import * as audio from '../core/audio.js';
 import * as anim from '../core/anim.js';
 import * as retour from '../ui/retour.js';
 import { creerMinuterie } from './minuterie.js';
+import { melanger, selonNiveau, indexPalier } from './tirage.js';
 
 /**
  * @param {object} o
  * @param {string} o.id, o.nom
  * @param {[number,number]} o.ages
- * @param {(niveau:number)=>object} o.banque  tire une question
+ * @param {{nom:string, questions:object[]}[]} [o.paliers]  questions écrites
+ * @param {(niveau:number)=>object} [o.banque]  ou fonction qui en fabrique une
  * @param {(niveau:number)=>string} [o.resume] texte de l'aperçu de la roue
  */
 export function creerActivite({
   id, nom, ages, duree = 80, type = 'culture', categorie = 'effort',
-  consigne, domaine, banque, resume
+  consigne, domaine, paliers, banque, resume
 }) {
   const meta = { id, nom, type, categorie, ages, duree, consigne, domaine };
 
-  const apercu = (niveau) => (resume ? resume(niveau) : null);
+  const poserQuestion = banque || ((niveau) => selonNiveau(id, paliers, niveau));
+  const apercu = (niveau) => (resume ? resume(niveau)
+    : paliers ? paliers[indexPalier(paliers, niveau)].nom : null);
   const generer = (niveau) => ({ niveau: Math.min(10, Math.max(1, Math.round(niveau))) });
 
   function monter(conteneur, exercice, ctx) {
@@ -61,51 +65,73 @@ export function creerActivite({
     const enonce = el('div', {
       style: {
         textAlign: 'center', fontFamily: 'var(--u-police-titre)', fontWeight: '700',
-        fontSize: 'clamp(19px, 2.8vw, 30px)', maxWidth: '30ch', margin: '0 auto'
+        fontSize: 'clamp(22px, 3.2vw, 38px)', lineHeight: '1.25',
+        maxWidth: '32ch', margin: '0 auto', textWrap: 'balance'
       }
     });
 
     const reponses = el('div', {
       style: {
         display: 'flex', gap: 'clamp(10px, 1.8vw, 18px)', justifyContent: 'center',
-        flexWrap: 'wrap', maxWidth: 'min(760px, 94vw)', margin: '0 auto'
+        flexWrap: 'wrap', maxWidth: 'min(980px, 94vw)', margin: '0 auto'
       }
     });
 
     const message = el('div', {
-      style: { textAlign: 'center', minHeight: '24px', fontSize: '16px', color: 'var(--u-texte-doux)' }
+      style: {
+        textAlign: 'center', minHeight: '1.4em', fontSize: 'clamp(17px, 2vw, 22px)',
+        fontWeight: '600', maxWidth: '52ch', margin: '0 auto', textWrap: 'balance'
+      }
     });
+
+    // Aide-mémoire facultatif (la table du morse, par exemple).
+    const aideEl = el('div', {});
 
     conteneur.append(el('div', {
       style: {
         flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column',
         justifyContent: 'center', gap: 'clamp(12px, 2.6vh, 26px)', overflowY: 'auto'
       }
-    }, illustration, enonce, message, reponses));
+    }, illustration, enonce, message, reponses, aideEl));
 
-    function carteReponse(texte) {
+    /** Une réponse : du texte, ou un dessin fourni par la question. */
+    function carteReponse(q, valeur) {
+      const b = carteVide(q.rendu ? q.rendu(valeur) : valeur);
+      b.dataset.valeur = valeur;
+      return b;
+    }
+
+    function montrerAide(q) {
+      if (q.aide && !aideEl.childNodes.length) aideEl.replaceChildren(q.aide());
+    }
+
+    function carteVide(contenu) {
       return el('button', {
         class: 'carte', type: 'button',
         style: {
-          padding: '14px 20px', cursor: 'pointer', font: 'inherit', color: 'inherit',
-          fontSize: 'clamp(15px, 1.9vw, 19px)', maxWidth: '300px',
-          minHeight: '58px', textAlign: 'center'
+          padding: '16px 24px', cursor: 'pointer', font: 'inherit', color: 'inherit',
+          fontWeight: '600', fontSize: 'clamp(18px, 2.2vw, 25px)', lineHeight: '1.25',
+          maxWidth: '340px', minWidth: '110px', minHeight: '76px',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          textAlign: 'center'
         }
-      }, texte);
+      }, contenu);
     }
 
     /* ---- Question à choix ------------------------------------------- */
 
     function poserChoix(q) {
-      reponses.replaceChildren(...[...q.options].sort(() => Math.random() - 0.5).map((opt) => {
-        const b = carteReponse(opt);
+      reponses.replaceChildren(...melanger(q.options).map((opt) => {
+        const b = carteReponse(q, opt);
         b.addEventListener('pointerdown', () => {
           if (fini) return;
           if (opt === q.reponse) { gagne(b); return; }
+          montrerAide(q);
           rate(b, () => {
             for (const autre of reponses.children) {
-              if (autre.textContent === q.reponse) {
-                autre.style.borderColor = 'var(--u-secondaire)';
+              if (autre.dataset.valeur === q.reponse) {
+                autre.style.borderColor = 'var(--u-vert-ok)';
+                autre.style.borderWidth = '4px';
                 anim.recompense(autre);
               }
             }
@@ -121,17 +147,20 @@ export function creerActivite({
 
     function poserOrdre(q) {
       let attendu = 0;
-      reponses.replaceChildren(...[...q.etapes].sort(() => Math.random() - 0.5).map((etape) => {
+      let rates = 0;         // erreurs d'affilée sur la même étape
+      const guider = () => { if (q.guide) message.textContent = q.guide(attendu); };
+      guider();
+      reponses.replaceChildren(...melanger(q.etapes).map((etape) => {
         const rang = el('span', {
           style: {
-            display: 'inline-grid', placeItems: 'center', minWidth: '26px', height: '26px',
-            borderRadius: '50%', marginRight: '8px', fontWeight: '800', fontSize: '14px',
+            display: 'inline-grid', placeItems: 'center', minWidth: '34px', height: '34px', flex: '0 0 auto',
+            borderRadius: '50%', marginRight: '12px', fontWeight: '800', fontSize: '18px',
             background: 'color-mix(in srgb, var(--u-texte) 12%, transparent)'
           }
         }, '');
 
-        const b = carteReponse('');
-        b.replaceChildren(rang, document.createTextNode(etape));
+        const b = carteReponse(q, etape);
+        b.prepend(rang);
         b.style.textAlign = 'left';
 
         b.addEventListener('pointerdown', () => {
@@ -140,15 +169,25 @@ export function creerActivite({
             attendu++;
             b.disabled = true;
             rang.textContent = String(attendu);
-            rang.style.background = 'var(--u-secondaire)';
-            rang.style.color = 'var(--u-sur-primaire)';
-            b.style.opacity = '.65';
+            rates = 0;
+            rang.style.background = 'var(--u-vert-ok)';
+            rang.style.color = '#fff';
+            b.style.borderColor = 'var(--u-vert-ok)';
+            b.style.color = 'var(--u-texte)';
             audio.son('touche');
-            if (attendu === q.etapes.length) gagne(reponses);
+            if (attendu === q.etapes.length) gagne(reponses); else guider();
           } else {
             erreurs++;
+            rates++;
             audio.son('presque');
             anim.nonNon(b);
+            montrerAide(q);
+            retour.echec(conteneur, 'Son tour viendra plus tard.');
+            // Au bout de deux essais, l'étape attendue se signale d'elle-même.
+            if (rates >= 2) {
+              const bon = [...reponses.children].find((x) => !x.disabled && x.dataset.valeur === q.etapes[attendu]);
+              if (bon) anim.recompense(bon);
+            }
           }
         });
         return b;
@@ -171,10 +210,10 @@ export function creerActivite({
       essais++;
       audio.son('presque');
       anim.nonNon(cible);
-      if (essais === 1) { retour.echec(conteneur, 'Pas tout à fait !'); return; }
+      if (essais === 1) { retour.echec(conteneur, 'Presque ! Essaie encore.'); return; }
       erreurs++;
       montrer();
-      retour.reponseMontree(conteneur, "La voilà !");
+      retour.reponseMontree(conteneur, 'Voici la bonne réponse');
       attendre(nouvelle, retour.DUREE_REPONSE);
     }
 
@@ -185,8 +224,10 @@ export function creerActivite({
       essais = 0;
       message.textContent = '';
 
-      const q = banque(niveauCourant());
+      const q = poserQuestion(niveauCourant());
       enonce.textContent = q.enonce;
+      aideEl.replaceChildren();
+      if (q.aideVisible) montrerAide(q);
       illustration.replaceChildren();
       if (q.illustration) {
         illustration.appendChild(typeof q.illustration === 'string'

@@ -34,7 +34,7 @@ export async function creer() {
   }, ...cartes);
 
   const titre = el('h1', { class: 'titre', style: { textAlign: 'center' } },
-    MODE_TEST ? 'Mode test — qui teste-t-on ?' : 'Qui joue ?');
+    MODE_TEST ? 'Mode test : pour quel enfant ?' : 'Qui veut jouer ?');
 
   const roue = el('button', {
     type: 'button', class: 'bouton',

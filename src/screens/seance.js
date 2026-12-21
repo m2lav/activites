@@ -16,17 +16,20 @@ import * as audio from '../core/audio.js';
 import * as store from '../core/store.js';
 import * as anim from '../core/anim.js';
 import * as registre from '../activities/index.js';
-import { creerSeance, niveauxDe } from '../core/session.js';
+import { creerSeance, niveauxDe, dernieresVues } from '../core/session.js';
 import { creerSablier } from '../ui/sablier.js';
 import { boutonSilence, appuiLong } from '../ui/controles.js';
 import { creerRoue } from '../ui/reglage-difficulte.js';
+import { demonstration } from '../ui/demonstrations.js';
 import * as bandeau from '../ui/bandeau.js';
 import * as univers from '../core/univers.js';
 import { aller, reinitialiserPile } from '../core/router.js';
 
 export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = 'melange' }) {
   const niveaux = await niveauxDe(profil.id);
-  const seance = creerSeance({ profil, niveaux, dureeMinutes, mode, domaine });
+  const seance = creerSeance({
+    profil, niveaux, dureeMinutes, mode, domaine, vues: await dernieresVues(profil.id)
+  });
 
   // Le personnage qui donne les consignes vient de l'univers de l'enfant.
   const manifesteUnivers = await univers.manifeste(univers.universActif() || 'mer')
@@ -58,13 +61,12 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
       if (!metaCourante) return null;
       const module = registre.module(metaCourante.id);
       return {
-        type: metaCourante.type,
         libelle: metaCourante.nom,
-        niveau: seance.niveauDuType(metaCourante.type),
+        niveau: seance.niveauDe(metaCourante),
         apercu: module?.apercu ? (n) => module.apercu(n) : null
       };
     },
-    definir: (type, valeur) => seance.definirNiveau(type, valeur)
+    definir: (valeur) => (metaCourante ? seance.definirNiveau(metaCourante, valeur) : null)
   });
 
   // En mode test, un bouton pour passer sans attendre la fin de l'activité.
@@ -104,16 +106,19 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
    * dit en quelques mots ce qu'il faut faire. Un enfant qui ne lit pas voit
    * la scène et entend la phrase ; il n'a pas à deviner le jeu en le jouant.
    */
-  async function annoncer(meta, consigneExercice) {
+  async function annoncer(meta, exercice) {
     // La consigne de l'exercice prime sur celle de l'activité : certaines
     // activités changent de forme d'un tirage à l'autre et doivent pouvoir
     // dire ce qu'elles demandent vraiment.
-    const consigne = consigneExercice || meta.consigne || meta.nom;
+    const consigne = exercice?.consigne || meta.consigne || meta.nom;
+
+    // Le geste, montré en boucle : la consigne se comprend sans lire ni entendre.
+    const demo = demonstration(meta.id, exercice);
 
     const valider = el('button', {
       class: 'bouton bouton--primaire', type: 'button',
-      style: { minWidth: '160px', fontSize: 'clamp(19px, 2.4vw, 26px)' }
-    }, "C'est parti !");
+      style: { minWidth: '220px', minHeight: '70px', fontSize: 'clamp(22px, 2.8vw, 32px)' }
+    }, 'À toi de jouer !');
 
     /*
        Son coupé : pour un enfant qui ne lit pas encore, la consigne n'existe
@@ -126,7 +131,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
     const rappelSon = audio.estActif() ? null : el('button', {
       class: 'bouton', type: 'button',
       style: { minHeight: '46px', padding: '0 18px', fontSize: '15px', opacity: '.85' }
-    }, '🔇 Son coupé — activer pour entendre la consigne');
+    }, '🔇 Activer le son pour écouter la consigne');
 
     if (rappelSon) {
       rappelSon.addEventListener('pointerdown', async (e) => {
@@ -143,7 +148,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
       style: {
         position: 'absolute', inset: '0', display: 'flex',
         flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        gap: 'clamp(10px, 2vh, 22px)', zIndex: '5',
+        gap: 'clamp(12px, 2.4vh, 26px)', zIndex: '5',
         background: 'color-mix(in srgb, var(--u-fond) 88%, transparent)'
       }
     },
@@ -154,7 +159,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
         }
       },
         el('span', {
-          style: { fontSize: 'clamp(62px, 11vw, 120px)', lineHeight: '1' }
+          style: { fontSize: demo ? 'clamp(56px, 8vw, 92px)' : 'clamp(72px, 13vw, 150px)', lineHeight: '1' }
         }, mascotte),
         el('div', { class: 'bulle' }, consigne)
       ),
@@ -164,6 +169,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
           color: 'var(--u-texte-doux)', fontWeight: '700'
         }
       }, meta.nom),
+      demo,
       valider,
       rappelSon
     );
@@ -234,7 +240,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
     // et c'est la seule façon d'annoncer ce qui va réellement être demandé.
     const exercice = module.generer(seance.niveauDe(meta));
 
-    await annoncer(meta, exercice.consigne);
+    await annoncer(meta, exercice);
     if (close) { bascule = false; return; }
 
     const vue = el('div', {
@@ -251,7 +257,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
     demonterActivite = module.monter(vue, exercice, {
       // Une fonction, pas une valeur : l'activité relit le niveau à chaque
       // question, donc la roue de réglage agit sans quitter la séance.
-      niveau: () => seance.niveauDuType(meta.type),
+      niveau: () => seance.niveauDe(meta),
       // La durée est décidée par la séance, pas par l'activité. C'est une
       // échéance douce : l'activité s'arrête au point de rupture suivant.
       duree: budgetActivite,

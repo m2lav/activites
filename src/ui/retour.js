@@ -1,95 +1,170 @@
 /* =========================================================================
-   Retour de réussite et d'erreur.
+   Retours visuels : réussi, presque, réponse montrée.
 
-   Un enfant de quatre ans ne lit pas « Presque ! Essaie encore » écrit en
-   petit sous l'exercice. Il lui faut un signal immédiat, grand, et de
-   couleur : un visage vert qui sourit quand c'est bon, un visage orange
-   quand ça ne l'est pas.
+   Trois exigences :
 
-   Orange et jamais rouge, sourire penaud et jamais grimace : on signale,
-   on ne sanctionne pas. C'est la même règle que partout ailleurs.
-
-   Le voile est posé par-dessus l'activité, sans intercepter les touches —
-   l'enfant peut continuer à jouer pendant qu'il s'efface.
+   - **Se voir d'un coup d'œil**, même pour un enfant de quatre ans : un
+     visage dessiné, une couleur stable, quelques mots en grand.
+   - **Ne rien cacher.** La vignette se posait au centre, donc sur la phrase
+     et la bonne réponse, à l'instant précis où il fallait les relire. Elle
+     se place désormais dans l'espace libre, au-dessus ou au-dessous du jeu.
+   - **Ne compter qu'une fois.** Pendant qu'elle s'affiche, les appuis sont
+     ignorés : quatre appuis sur la bonne réponse valaient quatre réussites.
    ========================================================================= */
 
-import { el } from './dom.js';
+import { el, svg } from './dom.js';
 import { mouvementReduit } from '../core/anim.js';
-
-function poser(hote, visage, texte, couleur, duree) {
-  // L'hôte doit pouvoir porter un enfant positionné.
-  if (getComputedStyle(hote).position === 'static') hote.style.position = 'relative';
-
-  const bulle = el('div', {
-    style: {
-      width: 'clamp(104px, 17vw, 168px)', aspectRatio: '1', borderRadius: '50%',
-      background: couleur, display: 'grid', placeItems: 'center',
-      fontSize: 'clamp(54px, 9vw, 94px)', lineHeight: '1',
-      boxShadow: `0 18px 48px -14px ${couleur}`
-    }
-  }, visage);
-
-  const legende = texte ? el('div', {
-    style: {
-      fontFamily: 'var(--u-police-titre)', fontWeight: '800',
-      fontSize: 'clamp(26px, 4.4vw, 48px)', textAlign: 'center',
-      color: couleur, textShadow: '0 2px 14px var(--u-fond)',
-      maxWidth: '18ch'
-    }
-  }, texte) : null;
-
-  const voile = el('div', {
-    style: {
-      position: 'absolute', inset: '0', zIndex: '20',
-      display: 'flex', flexDirection: 'column', alignItems: 'center',
-      justifyContent: 'center', gap: '16px',
-      pointerEvents: 'none'     // on ne bloque jamais le jeu
-    }
-  }, bulle, legende);
-
-  hote.appendChild(voile);
-
-  if (mouvementReduit()) {
-    setTimeout(() => voile.remove(), duree);
-    return voile;
-  }
-
-  voile.animate(
-    [{ opacity: 0, transform: 'scale(.72)' },
-     { opacity: 1, transform: 'scale(1)', offset: .18 },
-     { opacity: 1, transform: 'scale(1)', offset: .74 },
-     { opacity: 0, transform: 'scale(1.08)' }],
-    { duration: duree, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'both' }
-  ).finished.catch(() => {}).then(() => voile.remove());
-
-  setTimeout(() => voile.remove(), duree + 400);
-  return voile;
-}
 
 /*
    Durées d'affichage. Elles sont exportées pour que chaque activité attende
    EXACTEMENT ce temps avant d'enchaîner : sinon l'exercice suivant démarre
    sous la vignette et l'enfant n'a pas vu s'il avait bon.
-
-   Mesurées à l'usage : en dessous de deux secondes, un enfant de quatre ans
-   n'a pas le temps de regarder le visage, de comprendre, et de revenir à
-   l'écran.
 */
 export const DUREE_REUSSITE = 2000;
 export const DUREE_ECHEC = 2400;
-export const DUREE_REPONSE = 3400;
+export const DUREE_REPONSE = 4200;
 
-/** C'est gagné. Vert, souriant. */
-export function reussite(hote, texte = 'Bravo !') {
-  return poser(hote, '😀', texte, 'var(--u-vert-ok)', DUREE_REUSSITE);
+/** Après une erreur, on ignore les appuis un court instant : un double appui
+    nerveux ne doit pas valoir deux essais et griller la réponse. */
+const PAUSE_APRES_ECHEC = 550;
+
+/* ---- Verrou des appuis ------------------------------------------------- */
+
+const verrous = new WeakMap();
+
+function verrouiller(hote, ms) {
+  if (!ms) return;
+  if (!verrous.has(hote)) {
+    // En phase de capture : l'appui est arrêté avant d'atteindre un bouton.
+    hote.addEventListener('pointerdown', (e) => {
+      if (performance.now() < (verrous.get(hote) || 0)) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+  }
+  verrous.set(hote, performance.now() + ms);
 }
 
-/** Ce n'est pas ça. Orange, encourageant. */
-export function echec(hote, texte = 'Presque !') {
-  return poser(hote, '🙂', texte, 'var(--u-orange-presque)', DUREE_ECHEC);
+/* ---- Visages ------------------------------------------------------------ */
+
+/* Dessinés, et non en émoji : ils sont vraiment verts ou orange, et identiques
+   sur tous les appareils. Ce sont de simples figures géométriques. */
+const BOUCHES = {
+  sourire: '<path d="M28 58 Q50 88 72 58 Z" fill="#fff"/>',
+  presque: '<path d="M32 66 Q50 76 68 66" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+  regarde: '<circle cx="50" cy="69" r="7" fill="#fff"/>'
+};
+
+function visage(bouche, couleur) {
+  const regard = bouche === 'regarde' ? 4 : 0;
+  return svg(`<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" style="fill:${couleur}" stroke="#fff" stroke-width="5"/>
+    <circle cx="35" cy="41" r="8.5" fill="#fff"/><circle cx="65" cy="41" r="8.5" fill="#fff"/>
+    <circle cx="35" cy="${42 + regard}" r="4.2" fill="#16301d"/><circle cx="65" cy="${42 + regard}" r="4.2" fill="#16301d"/>
+    ${BOUCHES[bouche]}</svg>`);
+}
+
+/* ---- Placement ---------------------------------------------------------- */
+
+/** Bande libre la plus haute, au-dessus ou au-dessous de ce qui est affiché. */
+function espaceLibre(hote) {
+  const cadre = hote.getBoundingClientRect();
+  const blocs = hote.children.length === 1 ? hote.children[0].children : hote.children;
+  let haut = cadre.bottom, bas = cadre.top;
+  for (const b of blocs) {
+    if (b.dataset?.retour) continue;
+    const r = b.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || !b.childNodes.length) continue;
+    haut = Math.min(haut, r.top);
+    bas = Math.max(bas, r.bottom);
+  }
+  if (bas <= haut) return { cote: 'bas', place: 140 };
+  const dessus = haut - cadre.top, dessous = cadre.bottom - bas;
+  return dessus > dessous
+    ? { cote: 'haut', place: dessus }
+    : { cote: 'bas', place: dessous };
+}
+
+function poser(hote, bouche, texte, couleur, duree) {
+  if (getComputedStyle(hote).position === 'static') hote.style.position = 'relative';
+
+  // Un seul retour à la fois : le nouveau remplace le précédent.
+  for (const ancien of hote.querySelectorAll(':scope > [data-retour]')) ancien.remove();
+
+  const { cote, place } = espaceLibre(hote);
+  const hauteur = Math.round(Math.max(76, Math.min(150, place - 14)));
+  const fond = `color-mix(in srgb, ${couleur} 80%, #000)`;
+
+  const pastille = el('div', {
+    dataset: { bandeau: 'oui' },
+    style: {
+      display: 'flex', alignItems: 'center', gap: '16px',
+      height: `${Math.round(hauteur * 0.72)}px`, maxWidth: '94%',
+      padding: `0 ${Math.round(hauteur * 0.34)}px 0 0`,
+      borderRadius: '999px', background: fond, color: '#fff',
+      fontFamily: 'var(--u-police-titre)', fontWeight: '800', lineHeight: '1.12',
+      fontSize: `${Math.round(Math.max(22, Math.min(42, hauteur * 0.3)))}px`,
+      boxShadow: '0 14px 34px -12px rgba(0,0,0,.55)'
+    }
+  },
+    el('div', {
+      style: {
+        width: `${hauteur}px`, height: `${hauteur}px`, flex: '0 0 auto',
+        marginLeft: `-${Math.round(hauteur * 0.12)}px`
+      }
+    }, visage(bouche, couleur)),
+    el('span', {}, texte || '')
+  );
+
+  const voile = el('div', {
+    dataset: { retour: bouche },
+    role: 'status',
+    style: {
+      position: 'absolute', left: '0', right: '0', zIndex: '20',
+      [cote === 'haut' ? 'top' : 'bottom']: '2px',
+      height: `${Math.max(hauteur, Math.min(place, 190))}px`,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      pointerEvents: 'none'
+    }
+  }, pastille);
+
+  hote.appendChild(voile);
+
+  if (!mouvementReduit()) {
+    const depart = cote === 'haut' ? -26 : 26;
+    voile.animate(
+      [{ opacity: 0, transform: `translateY(${depart}px) scale(.86)` },
+       { opacity: 1, transform: 'translateY(0) scale(1)', offset: .12 },
+       { opacity: 1, transform: 'translateY(0) scale(1)', offset: .88 },
+       { opacity: 0, transform: `translateY(${depart / 2}px) scale(.98)` }],
+      { duration: duree, easing: 'ease-out', fill: 'both' }
+    );
+  }
+  setTimeout(() => voile.remove(), duree);
+  return voile;
+}
+
+/* ---- Interface ---------------------------------------------------------- */
+
+/** C'est réussi : visage vert, grand sourire. */
+export function reussite(hote, texte = 'Bravo !') {
+  verrouiller(hote, DUREE_REUSSITE + 40);
+  return poser(hote, 'sourire', texte, 'var(--u-vert-ok)', DUREE_REUSSITE);
+}
+
+/**
+ * Ce n'est pas encore cela : visage orange, encourageant.
+ * `pause: 0` pour les jeux d'adresse et de glisser, où l'enfant doit pouvoir
+ * reprendre son geste aussitôt.
+ */
+export function echec(hote, texte = 'Presque !', { pause = PAUSE_APRES_ECHEC } = {}) {
+  verrouiller(hote, pause);
+  return poser(hote, 'presque', texte, 'var(--u-orange-presque)', DUREE_ECHEC);
 }
 
 /** La bonne réponse est montrée : on l'annonce en grand, sans reproche. */
 export function reponseMontree(hote, texte) {
-  return poser(hote, '👀', texte, 'var(--u-orange-presque)', DUREE_REPONSE);
+  verrouiller(hote, DUREE_REPONSE + 40);
+  return poser(hote, 'regarde', texte, 'var(--u-orange-presque)', DUREE_REPONSE);
 }
