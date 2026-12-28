@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5fb8e8"/><stop offset=".72" stop-color="#cdeaf3"/><stop offset="1" stop-color="#fbeccb"/>
+    </linearGradient>
+    <linearGradient id="mur" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9ab62"/><stop offset="1" stop-color="#d8924a"/>
+    </linearGradient>
+    <clipPath id="facade"><path d="M160 366V240L256 152L352 240V366Z"/></clipPath>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#ciel)"/>
+
+  <!-- Le feuillage, derrière la cabane -->
+  <g fill="#3f9a5b">
+    <circle cx="112" cy="262" r="92"/><circle cx="400" cy="262" r="92"/>
+    <circle cx="164" cy="150" r="100"/><circle cx="348" cy="150" r="100"/><circle cx="256" cy="104" r="88"/>
+    <rect x="120" y="150" width="272" height="190"/>
+  </g>
+  <g fill="#4ba969">
+    <circle cx="140" cy="126" r="58"/><circle cx="88" cy="238" r="50"/>
+    <circle cx="246" cy="72" r="46"/><circle cx="372" cy="120" r="50"/><circle cx="424" cy="244" r="44"/>
+  </g>
+
+  <!-- L'herbe et le tronc -->
+  <path d="M0 452Q128 420 256 440T512 446V512H0Z" fill="#79c26a"/>
+  <path d="M220 380H292L298 452Q304 470 324 478H188Q208 470 214 452Z" fill="#8a5a34"/>
+  <path d="M262 380H292L298 452Q304 470 324 478H270Z" fill="#75492a"/>
+
+  <g transform="translate(256 388) scale(1.15) translate(-256 -388)">
+  <!-- La façade en planches -->
+  <path d="M160 366V240L256 152L352 240V366Z" fill="url(#mur)"/>
+  <g clip-path="url(#facade)" stroke="#b9743a" stroke-width="5">
+    <path d="M150 218H362M150 256H362M150 294H362M150 332H362"/>
+  </g>
+
+  <!-- La porte et la fenêtre ronde, allumée -->
+  <path d="M184 366V298Q184 268 212 268T240 298V366Z" fill="#7a4526"/>
+  <circle cx="228" cy="322" r="6" fill="#ffd66b"/>
+  <rect x="266" y="272" width="62" height="62" rx="10" fill="#ffe08a" stroke="#7a4526" stroke-width="11"/>
+  <path d="M297 272V334M266 303H328" stroke="#7a4526" stroke-width="8"/>
+  <circle cx="256" cy="220" r="17" fill="#ffe08a" stroke="#7a4526" stroke-width="9"/>
+
+  <!-- Le toit -->
+  <path d="M122 254L256 132L390 254" fill="none" stroke="#a83a2c" stroke-width="42" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M122 246L256 124L390 246" fill="none" stroke="#dd5a43" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- La plateforme et l'échelle -->
+  <rect x="116" y="360" width="280" height="28" rx="10" fill="#8a5a34"/>
+  <rect x="116" y="360" width="280" height="11" rx="5.5" fill="#a8713f"/>
+  </g>
+  <g stroke="#a8713f" stroke-width="11" stroke-linecap="round" fill="none">
+    <path d="M146 392L132 474M186 392L180 474M143 412H183M139 436H181M135 460H180"/>
+  </g>
+</svg>

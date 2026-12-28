@@ -16,7 +16,7 @@
    purger proprement les anciens caches.
    ========================================================================= */
 
-const VERSION = 'v16';
+const VERSION = 'v17';
 const CACHE = `activites-${VERSION}`;
 
 const SOCLE = [
@@ -97,9 +97,9 @@ const SOCLE = [
   './assets/univers/chateau/decor.webp',
   './assets/univers/chateau/explique.webp',
   './assets/univers/chateau/felicite.webp',
-  './assets/icons/icone-180.png',
-  './assets/icons/icone-192.png',
-  './assets/icons/icone-512.png'
+  './assets/icons/cabane-180.png',
+  './assets/icons/cabane-192.png',
+  './assets/icons/cabane-512.png'
 ];
 
 const MEDIA = /\.(png|jpg|jpeg|webp|svg|mp3|m4a|ogg|wav|woff2?)$/i;
