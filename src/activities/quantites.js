@@ -14,6 +14,7 @@ import { el } from '../ui/dom.js';
 import * as audio from '../core/audio.js';
 import * as anim from '../core/anim.js';
 import * as retour from '../ui/retour.js';
+import { boites } from '../ui/boite-dix.js';
 import { creerMinuterie } from './minuterie.js';
 
 export const meta = {
@@ -36,10 +37,12 @@ export function apercu(niveau) {
   return `compter jusqu’à ${max}`;
 }
 
+/** Quantité maximale : une rangée de cinq, puis la boîte de dix, puis deux boîtes. */
 function plafond(niveau) {
-  // Niveau 1 → jusqu'à 3, niveau 10 → jusqu'à 10.
-  return Math.min(10, 2 + Math.round(Math.min(10, Math.max(1, niveau)) * 0.85));
+  return [3, 5, 6, 7, 8, 10, 10, 12, 15, 20][Math.min(10, Math.max(1, Math.round(niveau))) - 1];
 }
+
+const casesPar = (niveau) => (niveau <= 2 ? 5 : 10);
 
 export function generer(niveau) {
   return { niveau: Math.min(10, Math.max(1, Math.round(niveau))) };
@@ -89,13 +92,16 @@ export function monter(conteneur, exercice, ctx) {
     if (minuterie.doitFinir()) { terminer(); return; }
 
     const max = plafond(niveauCourant());
-    const combien = hasard(1, max);
+    // Une boîte de dix presque vide n'apprend rien : on relève aussi le minimum.
+    const n = niveauCourant();
+    const combien = hasard(n >= 8 ? 8 : n >= 4 ? 3 : 1, max);
     const objet = OBJETS[Math.floor(Math.random() * OBJETS.length)];
 
+    // Les voisins du bon nombre : pour choisir entre 7 et 8, il faut vraiment voir.
     const propositions = new Set([combien]);
-    while (propositions.size < 3) {
-      const p = hasard(1, max);
-      if (p !== combien) propositions.add(p);
+    for (const e of [1, -1, 2, -2, 3].sort(() => Math.random() - 0.5)) {
+      const p = combien + e;
+      if (propositions.size < 3 && p >= 1 && p <= Math.max(max, 3)) propositions.add(p);
     }
 
     q = {
@@ -103,14 +109,18 @@ export function monter(conteneur, exercice, ctx) {
       options: [...propositions].sort(() => Math.random() - 0.5)
     };
 
-    scene.replaceChildren(...Array.from({ length: combien }, () => el('span', {
-      style: { fontSize: 'clamp(34px, 6vw, 58px)', lineHeight: '1' }
-    }, objet)));
+    // Les dessins se rangent dans la boîte : la quantité se voit, au lieu de
+    // seulement se compter.
+    const cases = casesPar(niveauCourant());
+    scene.replaceChildren(boites({
+      groupes: [{ n: combien, objet }], cases, taille: cases === 5 ? 92 : combien > 10 ? 56 : 80
+    }));
 
     choixEl.replaceChildren(...q.options.map((n) => carteChiffre(n)));
 
-    anim.cascade(scene.children, { decalage: 90, depart: 0 });
-    anim.cascade(choixEl.children, { decalage: 90, depart: combien * 90 + 150 });
+    const poses = scene.querySelectorAll('[data-jeton]');
+    anim.cascade(poses, { decalage: 70, depart: 0 });
+    anim.cascade(choixEl.children, { decalage: 90, depart: combien * 70 + 150 });
 
     // un non-lecteur ne lit pas : la consigne passe par la voix.
     audio.parler('Combien en vois-tu ?');
@@ -124,12 +134,7 @@ export function monter(conteneur, exercice, ctx) {
       }
     }, String(n));
 
-    const jetons = el('div', {
-      style: {
-        display: 'flex', gap: '3px', flexWrap: 'wrap', justifyContent: 'center',
-        maxWidth: '110px', minHeight: '0', overflow: 'hidden'
-      }
-    });
+    const jetons = el('div');
 
     const b = el('button', {
       type: 'button',
@@ -165,13 +170,9 @@ export function monter(conteneur, exercice, ctx) {
     retour.echec(conteneur, 'Compte encore une fois.');
 
     // Autocorrection : le chiffre choisi montre ce qu'il vaut réellement.
-    jetons.replaceChildren(...Array.from({ length: n }, () => el('div', {
-      style: {
-        width: '11px', height: '11px', borderRadius: '50%',
-        background: 'var(--u-accent)'
-      }
-    })));
-    anim.cascade(jetons.children, { decalage: 55, depart: 0 });
+    jetons.replaceChildren(boites({
+      groupes: [{ n, couleur: 'var(--u-accent)' }], cases: casesPar(niveauCourant()), taille: 15
+    }));
   }
 
   // Échéance douce : le temps écoulé ne coupe rien, il lève un drapeau que

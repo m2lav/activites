@@ -1,4 +1,4 @@
-# Les activités — lots 1 à 3
+# La Cabane
 
 Application web d'activités éducatives et de récréations, pour trois enfants
 d'une même famille. Aucun serveur, aucun compte, aucune donnée qui sort de
@@ -87,7 +87,9 @@ modifier. Voir `etoiles.js` comme patron.
 | Les mots | lecture | effort | 5-10 | reconnaître → reconstituer avec image → sans image |
 | Suites logiques | logique | effort | 4-12 | formes → nombres → intrus |
 | Les paires | memoire | effort | 3-12 | 3 à 12 paires |
-| Combien ? | calcul_mental | effort | 3-6 | quantité jusqu'à 3 → 10 |
+| Combien ? | calcul_mental | effort | 3-6 | une rangée de cinq → boîte de dix → deux boîtes |
+| Les mariages de nombres | calcul_mental | effort | 4-10 | poser des jetons → les voir → calculer, de 4 à 1 000 |
+| Les petits problèmes | calcul_mental | effort | 6-12 | schéma donné → à choisir ; tout, partie, écart, parts égales, deux calculs |
 | Ranger et associer | logique | effort | 3-7 | nombre d'éléments, taille puis silhouette |
 | Les nœuds marins | culture | effort | 7-12 | usages, puis étapes du nœud de chaise |
 | Repères d'histoire | culture | effort | 7-12 | repères simples → dates → chronologie |
@@ -102,7 +104,7 @@ modifier. Voir `etoiles.js` comme patron.
 | Les formes | logique | détente | 3-7 | 2 à 6 formes, de plus en plus semblables |
 | Les étoiles | adresse | détente | 3-12 | taille, durée de vie, cadence |
 
-Vingt-deux activités, filtrées par âge. La dictée n'est proposée que si le
+Vingt-quatre activités, filtrées par âge. La dictée n'est proposée que si le
 son est actif (`exigeSon`).
 
 ### Glisser-déposer
@@ -212,6 +214,18 @@ iOS, lui seul sait installer une application). Bouton Partager → faire défile
 Lot 4 : le reste du catalogue (lecture, logique, labyrinthes, tangram, mémoire,
 nœuds, scoutisme, Montessori). Lot 5 : assets définitifs, déclinaison par
 univers, musiques et finition.
+
+## Mathématiques : la méthode de Singapour (version 16)
+
+- **Concret, imagé, abstrait.** Un jeu de nombres commence par des jetons que
+  l'on pose, passe par un dessin, et finit par les nombres seuls.
+- **La boîte de dix** (`ui/boite-dix.js`) sert à toute quantité affichée. Pas
+  de dessins en vrac.
+- **Le schéma en barres** (`ui/schema-barres.js`) précède le calcul dans les
+  problèmes. Le mauvais schéma emploie les mêmes nombres dans une autre
+  histoire.
+- **Les indices décomposent** : 8 + 5, c'est 8 + 2, puis 3. Ils laissent
+  toujours le dernier calcul à l'enfant.
 
 ## Images des univers (version 15)
 

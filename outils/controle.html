@@ -46,6 +46,9 @@ import * as tangram from '../src/activities/tangram.js';
 import * as matrices from '../src/activities/matrices.js';
 import * as balance from '../src/activities/balance.js';
 import * as paniers from '../src/activities/paniers.js';
+import * as mariages from '../src/activities/mariages.js';
+import * as problemes from '../src/activities/problemes.js';
+import { indice as indiceCalcul } from '../src/activities/calcul-mental.js';
 import * as lecture from '../src/activities/lecture.js';
 import * as morse from '../src/activities/morse.js';
 import { creerSeance } from '../src/core/session.js';
@@ -222,6 +225,54 @@ verifier('Règle secrète : dessins', (souci) => {
     if (new Set(e.suite.map((x) => x.gauche)).size !== 2) souci('un seul côté');
   }
   return `${paniers.REGLES.length} règles`;
+});
+
+verifier('Mariages de nombres', (souci) => {
+  for (let n = 1; n <= 10; n++) for (let i = 0; i < 200; i++) {
+    const m = mariages.construire(n);
+    if (m.a + m.b !== m.tout || m.a < 1 || m.b < 1) souci(`niveau ${n} : ${m.a} + ${m.b} ≠ ${m.tout}`);
+    if (m.etape !== 'calculer' && m.tout > 10) souci(`niveau ${n} : ${m.tout} jetons`);
+    if (m.cherche === 'partie' && contient(mariages.indice(m), String(m.reponse)) && ![m.a, m.tout].includes(m.reponse)
+      && !/d’abord/.test(mariages.indice(m))) souci(`l’indice donne ${m.reponse}`);
+  }
+  return '2 000 mariages justes';
+});
+
+verifier('Problèmes : énoncés et réponses', (souci) => {
+  const types = new Set();
+  for (let n = 1; n <= 10; n++) for (let i = 0; i < 300; i++) {
+    const p = problemes.construire(n);
+    types.add(p.type);
+    const nb = (p.enonce.match(/\d+/g) || []).map(Number);
+    const [x, y, z] = nb;
+    const juste = { reunion: x + y, partie: x - y, plus: x + y, moins: x - y, ecart: x - y, groupes: x * y,
+      partage: x / y, fois: x * y, deuxEtapes: nb.length === 3 ? x + y - z : 2 * x + y }[p.type];
+    if (juste !== p.reponse || !Number.isInteger(p.reponse) || p.reponse < 1) souci(`${p.enonce} → ${p.reponse}`);
+    if (nb.some((v) => v < 2)) souci(`pluriel avec 1 : ${p.enonce}`);
+    if (/\b(de|que|le|la|ne|je) [aeiouhéèêœ]/i.test(`${p.enonce} ${p.phrase}`)) souci(`élision : ${p.enonce}`);
+    if (/undefined|NaN|  /.test(p.enonce + p.phrase + p.but + p.calcul)) souci(`texte : ${p.enonce}`);
+    if (p.phrase.split('___').length !== 2) souci(`phrase réponse : ${p.phrase}`);
+    if (JSON.stringify(p.schema) === JSON.stringify(p.autre)) souci(`schémas identiques : ${p.enonce}`);
+    for (const s of [p.schema, p.autre]) {
+      if (!JSON.stringify(s).includes('"?"')) souci(`schéma sans question : ${p.enonce}`);
+      if (s.rangs.some((r) => r.cases.some((c) => !(c.l > 0)))) souci(`barre vide : ${p.enonce}`);
+    }
+  }
+  return `3 000 problèmes justes, ${types.size} sortes`;
+});
+
+verifier('Calcul mental : indices', (souci) => {
+  for (let a = 1; a <= 100; a++) for (let b = 1; b <= 60; b++) for (const op of ['+', '−']) {
+    if (op === '−' && b >= a) continue;
+    const t = indiceCalcul({ a, b, op });
+    // Chaque égalité écrite dans l'indice doit être vraie.
+    for (const [, x, o, y, r] of t.matchAll(/(\d+) ([+−]) (\d+) = (\d+)/g)) {
+      if ((o === '+' ? +x + +y : x - y) !== +r) souci(`${a} ${op} ${b} : ${t}`);
+    }
+    const c = t.match(/^(\d+), c’est (\d+) et (\d+)/);
+    if (c && +c[1] !== +c[2] + +c[3]) souci(`${a} ${op} ${b} : ${t}`);
+  }
+  return 'décompositions exactes';
 });
 
 verifier('Lecture : mots et images', (souci) => {

@@ -41,6 +41,8 @@ import * as memoire from './memoire.js';
 import * as suites from './suites.js';
 import * as quantites from './quantites.js';
 import * as calculMental from './calcul-mental.js';
+import * as mariages from './mariages.js';
+import * as problemes from './problemes.js';
 import * as lecture from './lecture.js';
 import * as tri from './tri.js';
 import * as noeuds from './noeuds.js';
@@ -68,7 +70,7 @@ export const DOMAINES = [
 ];
 
 export const CATALOGUE = [
-  calculMental, lecture, dictee, accords, conjugaison, vocabulaire,
+  calculMental, mariages, problemes, lecture, dictee, accords, conjugaison, vocabulaire,
   suites, memoire, quantites, tri, noeuds, culture, morse,
   matrices, sudoku, balance, paniers, codeSecret,
   labyrinthe, tangram, encastrement, etoiles

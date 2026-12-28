@@ -1,6 +1,6 @@
 {
-  "name": "Les activités",
-  "short_name": "Activités",
+  "name": "La Cabane",
+  "short_name": "La Cabane",
   "description": "Activités éducatives et récréations, hors ligne.",
   "start_url": "./",
   "scope": "./",

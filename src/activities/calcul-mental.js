@@ -24,6 +24,7 @@ import * as audio from '../core/audio.js';
 import * as anim from '../core/anim.js';
 import * as retour from '../ui/retour.js';
 import { creerPave } from '../ui/pave-numerique.js';
+import { boites } from '../ui/boite-dix.js';
 import { creerMinuterie } from './minuterie.js';
 
 export const meta = {
@@ -105,20 +106,32 @@ export function generer(niveau) {
 
 /* ---- Indices ----------------------------------------------------------- */
 
-function indice(q) {
-  if (q.op === '+') {
-    const versDix = 10 - (q.a % 10);
-    if (q.a + q.b > 10 && q.b > versDix && versDix > 0) {
-      return `Passe par ${q.a + versDix} : ${q.a} + ${versDix} = ${q.a + versDix}. Ajoute ensuite ${q.b - versDix}.`;
-    }
-    return `Pars de ${Math.max(q.a, q.b)}, puis avance de ${Math.min(q.a, q.b)}.`;
+/*
+   L'indice décompose le nombre, comme à l'école : 8 + 5, c'est 8 + 2 + 3. Il
+   montre le chemin et laisse le dernier calcul à l'enfant.
+*/
+export function indice(q) {
+  if (q.op === '×') {
+    return q.b === 2
+      ? `Deux fois ${q.a}, c’est le double de ${q.a}.`
+      : `Pars de ${q.b - 1} × ${q.a} = ${(q.b - 1) * q.a}, puis ajoute encore ${q.a}.`;
   }
-  if (q.op === '−') {
-    return `Pars de ${q.b} et compte combien il manque pour arriver à ${q.a}.`;
+
+  const plus = q.op === '+';
+  const [a, b] = plus && q.b > q.a ? [q.b, q.a] : [q.a, q.b];
+  const va = (x, y) => (plus ? x + y : x - y);
+
+  // Deux chiffres : les dizaines d'abord, les unités ensuite.
+  if (b > 10 && b % 10) {
+    const d = b - (b % 10);
+    return `${b}, c’est ${d} et ${b % 10}. ${a} ${q.op} ${d} = ${va(a, d)}, puis ${va(a, d)} ${q.op} ${b % 10}.`;
   }
-  return q.b === 2
-    ? `Deux fois ${q.a}, c’est le double de ${q.a}.`
-    : `Pars de ${q.b - 1} × ${q.a} = ${(q.b - 1) * q.a}, puis ajoute encore ${q.a}.`;
+  // Un chiffre : on s'arrête à la dizaine, puis on continue.
+  const jusqu = plus ? (10 - (a % 10)) % 10 : a % 10;
+  if (b < 10 && jusqu && b > jusqu) {
+    return `${b}, c’est ${jusqu} et ${b - jusqu}. ${a} ${q.op} ${jusqu} = ${va(a, jusqu)}, puis ${va(a, jusqu)} ${q.op} ${b - jusqu}.`;
+  }
+  return plus ? `Pars de ${a}, puis avance de ${b}.` : `Pars de ${a}, puis recule de ${b}.`;
 }
 
 /* ---- Montage ----------------------------------------------------------- */
@@ -160,8 +173,8 @@ export function monter(conteneur, exercice, ctx) {
 
   const message = el('div', {
     style: {
-      minHeight: '26px', textAlign: 'center', fontSize: '17px',
-      color: 'var(--u-texte-doux)', padding: '0 10px'
+      minHeight: '2.7em', textAlign: 'center', fontSize: '20px', fontWeight: '600',
+      lineHeight: '1.35', color: 'var(--u-texte)', padding: '0 10px', textWrap: 'balance'
     }
   });
 
@@ -214,42 +227,18 @@ export function monter(conteneur, exercice, ctx) {
     );
   }
 
-  /** Aide Montessori : on montre les quantités, l'enfant peut compter. */
+  /** Les quantités, rangées dans la boîte de dix : on voit la dizaine se remplir. */
   function dessinerJetons() {
     jetons.replaceChildren();
     const p = palier(niveauCourant());
     if (!p.aide || !q || q.op === '×') return;
-
-    const ligne = (combien, couleur) => el('div', {
-      style: {
-        display: 'flex', gap: '7px', flexWrap: 'wrap', justifyContent: 'center',
-        maxWidth: 'min(420px, 80vw)'
-      }
-    }, ...Array.from({ length: combien }, () => el('div', {
-      style: {
-        width: '22px', height: '22px', borderRadius: '50%', background: couleur
-      }
-    })));
-
-    if (q.op === '+') {
-      jetons.append(ligne(q.a, 'var(--u-primaire)'), ligne(q.b, 'var(--u-accent)'));
-    } else {
-      // Soustraction : on barre ce que l'on retire.
-      const total = el('div', {
-        style: {
-          display: 'flex', gap: '7px', flexWrap: 'wrap', justifyContent: 'center',
-          maxWidth: 'min(420px, 80vw)'
-        }
-      }, ...Array.from({ length: q.a }, (_, i) => el('div', {
-        style: {
-          width: '22px', height: '22px', borderRadius: '50%',
-          background: i >= q.a - q.b ? 'transparent' : 'var(--u-primaire)',
-          border: i >= q.a - q.b ? '2px solid var(--u-texte-doux)' : 'none',
-          opacity: i >= q.a - q.b ? '.5' : '1'
-        }
-      })));
-      jetons.append(total);
-    }
+    jetons.append(boites({
+      taille: 38,
+      groupes: q.op === '+'
+        ? [{ n: q.a, couleur: 'var(--u-primaire)' }, { n: q.b, couleur: 'var(--u-accent)' }]
+        // Soustraction : les jetons que l'on retire sont barrés.
+        : [{ n: q.a - q.b, couleur: 'var(--u-primaire)' }, { n: q.b, barre: true }]
+    }));
   }
 
   /* -- Cycle d'une question -- */

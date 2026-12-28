@@ -181,6 +181,29 @@ const SCENES = {
     () => pose(105, 80, 76, '', { borderRadius: '50%', background: 'var(--u-primaire)' }),
     () => pose(315, 80, 84, '', { borderRadius: '50%', border: '4px dashed color-mix(in srgb, var(--u-texte) 60%, transparent)' })),
 
+  mariages: () => scene(4200, (s) => {
+    // Quatre en haut, deux en bas à gauche : on en pose deux dans le rond vide.
+    const rond = (x, y, vide) => pose(x, y, 74, '', {
+      borderRadius: '50%', background: 'var(--u-carte)', boxSizing: 'border-box',
+      border: vide ? '3px dashed var(--u-texte)' : '3px solid var(--u-secondaire)'
+    });
+    const points = (x, y, n, c) => Array.from({ length: n }, (_, i) =>
+      disque(x + (i % 2 ? 10 : -10), y + (n > 2 ? (i < 2 ? -10 : 10) : 0), 16, c));
+    s.ajouter(svg(`<svg viewBox="0 0 ${L} ${H}" width="${L}" height="${H}" style="position:absolute;inset:0">
+      <path d="M140 46L70 126M140 46L210 126" stroke-width="4" style="stroke:color-mix(in srgb, var(--u-texte) 45%, transparent)"/></svg>`));
+    s.ajouter(rond(140, 44), rond(70, 124), rond(210, 124, true));
+    s.ajouter(...points(140, 44, 4, 'var(--u-secondaire)'), ...points(70, 124, 2, 'var(--u-primaire)'));
+    s.ajouter(case_(340, 78, 70, '+'));
+    points(210, 124, 2, 'var(--u-accent)').forEach((p, i) => {
+      s.ajouter(p);
+      const t = i ? 0.55 : 0.28;
+      s.animer(p, [[0, { opacity: 0, transform: 'scale(.4)' }], [t, { opacity: 0, transform: 'scale(.4)' }],
+        [t + 0.07, { opacity: 1, transform: 'scale(1)' }], [1, { opacity: 1, transform: 'scale(1)' }]]);
+    });
+    s.main([[0, 390, 140], [0.2, 340, 84], [0.27, 340, 84, true], [0.36, 340, 88],
+      [0.48, 340, 84], [0.54, 340, 84, true], [0.64, 340, 88], [1, 370, 120]]);
+  }),
+
   tangram: glisserVers(
     () => pose(105, 80, 58, '', { background: 'var(--u-secondaire)', borderRadius: '6px' }),
     // Un cadre à moitié rempli : on voit qu'il faut combler le vide.
@@ -272,6 +295,8 @@ const SCENES = {
  * @param {object} [exercice]  certaines activités changent de forme
  */
 export function demonstration(id, exercice) {
+  // Au-delà du niveau 3, on écrit la réponse au lieu de poser des jetons.
+  if (id === 'mariages' && exercice?.niveau > 3) return null;
   const cle = id === 'tri' ? `tri-${exercice?.mode === 'ombre' ? 'ombre' : 'taille'}`
     : id === 'lecture' ? `lecture-${exercice?.palier === 'reconnaitre' ? 'reconnaitre' : 'lettres'}`
       : id;
