@@ -171,7 +171,18 @@ verifier('Tangram : pièces', (souci) => {
     if (cases !== e.cote * e.cote) souci(`niveau ${n} : ${cases} cases pour ${e.cote} × ${e.cote}`);
     if (doublons(pieces.map(tangram.empreinte)).length) jumelles++;
   }
-  return `${jumelles} figures sur 300 avec des pièces jumelles, désormais acceptées aux deux places`;
+  return `${jumelles} figures sur 300 avec des pièces jumelles, acceptées aux deux places`;
+});
+
+verifier('Tangram : indices', (souci) => {
+  for (let n = 1; n <= 10; n++) for (let i = 0; i < 30; i++) {
+    const { cote, pieces } = tangram.generer(n);
+    const places = tangram.resoudre(cote, new Set(), pieces);
+    if (!places) { souci(`niveau ${n} : aucune solution trouvée`); continue; }
+    const cases = places.flatMap((p, k) => pieces[k].cases.map((c) => `${c.x + p.x},${c.y + p.y}`));
+    if (new Set(cases).size !== cote * cote) souci(`niveau ${n} : l’indice ne remplit pas le carré`);
+  }
+  return 'une solution trouvée pour 300 carrés';
 });
 
 verifier('Case manquante : propositions', (souci) => {
@@ -263,7 +274,7 @@ verifier('Consignes animées', (souci) => {
 
 verifier('Typographie', (souci) => {
   const t = soigner("Qu'en dis-tu ? « Oui » : c'est l'idée !");
-  if (t !== 'Qu’en dis-tu\u202F? «\u00A0Oui\u00A0»\u00A0: c’est l’idée\u202F!') souci(t);
+  if (t !== 'Qu’en dis\u2011tu\u202F? «\u00A0Oui\u00A0»\u00A0: c’est l’idée\u202F!') souci(t);
   return t;
 });
 

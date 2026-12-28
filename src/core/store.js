@@ -101,6 +101,20 @@ export async function vider(nom)          { return promesse((await magasin(nom, 
 export function profils() { return lireTout('profils'); }
 export function profil(id) { return lire('profils', id); }
 
+/**
+ * Change l'âge d'un enfant. Les niveaux de départ suivent, sauf ceux qui ont
+ * été réglés à la main ; les niveaux propres à chaque jeu ne bougent pas.
+ */
+export async function changerAge(p, age) {
+  const avant = niveauInitial(p.age), apres = niveauInitial(age);
+  p.age = age;
+  await ecrire('profils', p);
+  const d = await lire('difficulte', p.id);
+  if (!d || avant === apres) return;
+  for (const t of TYPES_ACTIVITE) if (d[t] === avant) d[t] = apres;
+  await ecrire('difficulte', d);
+}
+
 /* ---- Difficulté ------------------------------------------------------ */
 
 /** Niveau 1-10 de cet enfant pour ce type d'activité. */

@@ -21,8 +21,8 @@ import { creerSablier } from '../ui/sablier.js';
 import { boutonSilence, appuiLong } from '../ui/controles.js';
 import { creerRoue } from '../ui/reglage-difficulte.js';
 import { demonstration } from '../ui/demonstrations.js';
+import { dialogue } from '../ui/mascotte.js';
 import * as bandeau from '../ui/bandeau.js';
-import * as univers from '../core/univers.js';
 import { aller, reinitialiserPile } from '../core/router.js';
 
 export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = 'melange' }) {
@@ -31,10 +31,11 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
     profil, niveaux, dureeMinutes, mode, domaine, vues: await dernieresVues(profil.id)
   });
 
-  // Le personnage qui donne les consignes vient de l'univers de l'enfant.
-  const manifesteUnivers = await univers.manifeste(univers.universActif() || 'mer')
-    .catch(() => null);
-  const mascotte = manifesteUnivers?.mascotte || '🙂';
+  // Pendant un jeu le décor s'efface ; il revient avec le personnage.
+  const calmerDecor = (oui) => {
+    if (oui) document.documentElement.dataset.jeu = 'oui';
+    else delete document.documentElement.dataset.jeu;
+  };
 
   // Progression lue par le sablier : quelle activité, et où elle en est.
   let debutActivite = 0;
@@ -148,21 +149,12 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
       style: {
         position: 'absolute', inset: '0', display: 'flex',
         flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        gap: 'clamp(12px, 2.4vh, 26px)', zIndex: '5',
-        background: 'color-mix(in srgb, var(--u-fond) 88%, transparent)'
+        gap: 'clamp(12px, 2.4vh, 26px)', zIndex: '5'
       }
     },
-      el('div', {
-        style: {
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          gap: 'clamp(12px, 2vw, 24px)', flexWrap: 'wrap', padding: '0 16px'
-        }
-      },
-        el('span', {
-          style: { fontSize: demo ? 'clamp(56px, 8vw, 92px)' : 'clamp(72px, 13vw, 150px)', lineHeight: '1' }
-        }, mascotte),
-        el('div', { class: 'bulle' }, consigne)
-      ),
+      dialogue('explique', consigne, {
+        hauteur: demo ? 'clamp(120px, 29vh, 250px)' : 'clamp(160px, 42vh, 360px)'
+      }),
       el('div', {
         style: {
           fontSize: '15px', letterSpacing: '.08em', textTransform: 'uppercase',
@@ -174,6 +166,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
       rappelSon
     );
     element.style.position = 'relative';
+    calmerDecor(false);
     element.appendChild(carton);
 
     // La consigne est lue à voix haute pour tout le monde : même un grand
@@ -246,6 +239,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
     const vue = el('div', {
       style: { flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '10px' }
     });
+    calmerDecor(true);
     aire.appendChild(vue);
     anim.apparition(vue);
 
@@ -284,6 +278,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
     if (demonterActivite) { try { demonterActivite(); } catch { /* ignoré */ } }
     demonterActivite = null;
     metaCourante = null;
+    calmerDecor(false);
     bandeau.vider();
 
     const bilan = await seance.sauvegarder();
@@ -299,6 +294,7 @@ export async function creer({ profil, dureeMinutes, mode = 'normal', domaine = '
     },
     demonter() {
       close = true;
+      calmerDecor(false);
       sablier.arreter();
       if (demonterActivite) { try { demonterActivite(); } catch { /* ignoré */ } }
     }

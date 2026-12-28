@@ -183,8 +183,11 @@ const SCENES = {
 
   tangram: glisserVers(
     () => pose(105, 80, 58, '', { background: 'var(--u-secondaire)', borderRadius: '6px' }),
-    () => el('div', {}, pose(315, 80, 64, '', { border: '4px dashed color-mix(in srgb, var(--u-texte) 60%, transparent)' }),
-      pose(375, 80, 56, '', { background: 'var(--u-primaire)', borderRadius: '6px' }))),
+    // Un cadre à moitié rempli : on voit qu'il faut combler le vide.
+    () => el('div', {}, pose(344, 80, 124, '', {
+      height: '66px', top: '47px', borderRadius: '8px',
+      border: '4px solid color-mix(in srgb, var(--u-texte) 55%, transparent)'
+    }), pose(373, 80, 58, '', { background: 'var(--u-primaire)', borderRadius: '4px' }))),
 
   'tri-taille': () => scene(4600, (s) => {
     const objets = [[110, 96, '🎈'], [210, 44, '🎈'], [310, 70, '🎈']].map(([x, t, c]) =>

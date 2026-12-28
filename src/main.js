@@ -36,6 +36,12 @@ enregistrer('diagnostic', creerDiagnostic);
 installerRapport();
 installerTypographie();
 
+// Installée sur l'écran d'accueil : styles/base.css descend tout sous la barre
+// de l'iPad. `navigator.standalone` est propre à Safari, et le plus sûr.
+if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
+  document.documentElement.dataset.installee = 'oui';
+}
+
 neutraliserGestesIOS();
 
 (async function demarrer() {

@@ -19,6 +19,7 @@ import * as anim from '../core/anim.js';
 import { domainesPourAge, pourAge } from '../activities/index.js';
 import { aller, retour } from '../core/router.js';
 import { vider as viderBandeau } from '../ui/bandeau.js';
+import { dialogue } from '../ui/mascotte.js';
 
 export async function creer({ profil }) {
   viderBandeau();
@@ -28,21 +29,23 @@ export async function creer({ profil }) {
     ...domainesPourAge(profil.age)
   ];
 
-  const cartes = familles.map((f) => carte(profil, f));
+  // Trois cartes par rangée, sauf quand il y en a quatre : deux et deux.
+  const base = familles.length === 4 ? '40%' : '30%';
+  const cartes = familles.map((f) => carte(profil, f, base));
 
   const grille = el('div', {
     class: 'cascade',
     style: {
       display: 'flex', gap: 'clamp(12px, 2.2vw, 26px)', justifyContent: 'center',
       flexWrap: 'wrap', alignItems: 'stretch',
-      marginTop: 'clamp(14px, 3vh, 34px)'
+      maxWidth: 'clamp(480px, 78vw, 900px)',
+      margin: 'clamp(14px, 3vh, 34px) auto 0'
     }
   }, ...cartes);
 
   const retourner = el('button', {
-    class: 'bouton', type: 'button',
-    'aria-label': 'Revenir au choix de l’enfant',
-    style: { position: 'absolute', top: '0', left: '0' }
+    class: 'bouton coin coin--gauche', type: 'button',
+    'aria-label': 'Revenir au choix de l’enfant'
   }, '←');
   retourner.addEventListener('pointerdown', () => {
     anim.appui(retourner);
@@ -56,7 +59,7 @@ export async function creer({ profil }) {
   },
     retourner,
     el('div', { class: 'contenu', style: { textAlign: 'center' } },
-      el('h1', { class: 'titre' }, `Que veux-tu faire, ${profil.prenom} ?`),
+      dialogue('explique', `Que veux-tu faire, ${profil.prenom} ?`, { balise: 'h1' }),
       grille
     )
   );
@@ -67,7 +70,7 @@ export async function creer({ profil }) {
   };
 }
 
-function carte(profil, famille) {
+function carte(profil, famille, base) {
   const nombre = famille.id === 'melange'
     ? pourAge(profil.age).length
     : pourAge(profil.age, famille.id).length;
@@ -76,7 +79,7 @@ function carte(profil, famille) {
     class: 'carte', type: 'button',
     style: {
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px',
-      minWidth: 'clamp(132px, 19vw, 196px)', cursor: 'pointer',
+      flex: `1 1 ${base}`, minWidth: 'clamp(132px, 22vw, 250px)', cursor: 'pointer',
       font: 'inherit', color: 'inherit',
       // Le mode par défaut se repère d'un coup d'œil.
       borderColor: famille.principal ? 'var(--u-secondaire)' : undefined

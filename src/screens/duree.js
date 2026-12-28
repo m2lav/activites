@@ -12,6 +12,7 @@ import * as audio from '../core/audio.js';
 import * as anim from '../core/anim.js';
 import { aller, retour } from '../core/router.js';
 import { vider as viderBandeau } from '../ui/bandeau.js';
+import { dialogue } from '../ui/mascotte.js';
 
 const DUREES = [5, 10, 15, 20];
 
@@ -29,8 +30,8 @@ export async function creer({ profil, domaine = 'melange' }) {
   }, ...cartes);
 
   const retourner = el('button', {
-    class: 'bouton', type: 'button',
-    style: { position: 'absolute', top: '0', left: '0' }
+    class: 'bouton coin coin--gauche', type: 'button',
+    'aria-label': 'Revenir au choix du jeu'
   }, '←');
   retourner.addEventListener('pointerdown', () => { anim.appui(retourner); audio.son('tap'); retour(); });
 
@@ -39,8 +40,9 @@ export async function creer({ profil, domaine = 'melange' }) {
     style: { justifyContent: 'center', position: 'relative' }
   },
     retourner,
-    el('h1', { class: 'titre', style: { textAlign: 'center' } },
-      `Combien de temps veux-tu jouer, ${profil.prenom} ?`),
+    dialogue('explique', `Combien de temps veux-tu jouer, ${profil.prenom} ?`, {
+      balise: 'h1', hauteur: 'clamp(150px, 33vh, 290px)'
+    }),
     rangee
   );
 

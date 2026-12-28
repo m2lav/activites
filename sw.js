@@ -16,7 +16,7 @@
    purger proprement les anciens caches.
    ========================================================================= */
 
-const VERSION = 'v14';
+const VERSION = 'v15';
 const CACHE = `activites-${VERSION}`;
 
 const SOCLE = [
@@ -46,6 +46,7 @@ const SOCLE = [
   './src/ui/retour.js',
   './src/ui/typographie.js',
   './src/ui/demonstrations.js',
+  './src/ui/mascotte.js',
   './src/ui/glisser.js',
   './src/ui/bandeau.js',
   './src/ui/controles.js',
@@ -85,6 +86,13 @@ const SOCLE = [
   './assets/univers/chateau/manifest.json',
   './assets/univers/dinosaures/manifest.json',
   './assets/univers/louveteaux/manifest.json',
+  './assets/univers/pompiers/decor.webp',
+  './assets/univers/pompiers/explique.webp',
+  './assets/univers/pompiers/felicite.webp',
+  './assets/univers/pompiers/encourage.webp',
+  './assets/univers/chateau/decor.webp',
+  './assets/univers/chateau/explique.webp',
+  './assets/univers/chateau/felicite.webp',
   './assets/icons/icone-180.png',
   './assets/icons/icone-192.png',
   './assets/icons/icone-512.png'

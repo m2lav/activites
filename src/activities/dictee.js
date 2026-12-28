@@ -168,7 +168,7 @@ export const { meta, generer, monter, apercu } = creerExercice({
   nom: 'La dictée',
   ages: [7, 12],
   duree: 95,
-  consigne: 'Écoute la phrase, puis choisis le mot bien écrit.',
+  consigne: 'Lis la phrase, puis choisis le mot bien écrit.',
   // Sans le son, ce n'est plus une dictée mais un simple exercice écrit :
   // on préfère ne pas la proposer du tout plutôt que de la dénaturer.
   exigeSon: true,

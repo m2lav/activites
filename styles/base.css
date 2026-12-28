@@ -41,6 +41,13 @@
   --touche-min: 64px;
 }
 
+/*
+   Application installée : l'iPad garde sa barre (date, heure, batterie) par-
+   dessus la page et y capte les appuis. Il n'existe pas de moyen de la masquer,
+   on descend donc tout ce qui se touche en dessous d'elle.
+*/
+:root[data-installee] { --marge-haut: max(46px, calc(env(safe-area-inset-top) + 20px)); }
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html, body {
@@ -69,6 +76,10 @@ body {
   transition: background-color .6s ease;
 }
 
+/* Tous les chiffres sur la même ligne : un enfant apprend leur forme ici.
+   Les boutons n'héritent pas de ce réglage, il faut les nommer. */
+body, button, input { font-variant-numeric: lining-nums; }
+
 [hidden] { display: none !important; }
 
 /* Les champs de saisie restent sélectionnables malgré la règle globale. */
@@ -95,6 +106,29 @@ input, textarea {
     radial-gradient(120% 90% at 50% 0%, var(--u-fond-2) 0%, var(--u-fond) 62%);
   transition: background .6s ease;
 }
+
+/*
+   Décor de l'univers, derrière tout le reste. Il est dessiné pour cela : le
+   détail tient dans une bande basse, le centre est vide. Pendant un jeu, il
+   s'efface presque : rien ne doit rivaliser avec l'exercice.
+*/
+.app::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--u-decor, none) center bottom / cover no-repeat;
+  background-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity .6s ease;
+  pointer-events: none;
+}
+
+[data-decor] .app::before { opacity: 1; }
+[data-decor][data-ambiance="papier"] .app::before { opacity: .8; }
+/* Le même décor sous un éclairage de nuit : teinté de bleu, puis fondu. */
+[data-decor][data-ambiance="nuit"] .app::before { opacity: .5; background-color: #46589c; }
+[data-decor][data-jeu] .app::before { opacity: .28; }
 
 .bandeau {
   grid-row: 1;
@@ -143,6 +177,14 @@ input, textarea {
   width: 100%;
   flex: 0 0 auto;
 }
+
+/* Sous le bandeau, la marge du haut est déjà prise. */
+.bandeau:not([hidden]) + .scene > .ecran { padding-top: 10px; }
+
+/* Boutons des coins : dans les marges de sécurité, jamais contre le bord. */
+.coin { position: absolute; top: var(--marge-haut); z-index: 2; }
+.coin--gauche { left: var(--marge-h); }
+.coin--droite { right: var(--marge-h); }
 
 /* ---- Typographie ----------------------------------------------------- */
 
@@ -215,6 +257,35 @@ input, textarea {
   font-weight: 700;
   font-size: clamp(21px, 3vw, 36px);
   line-height: 1.25;
+}
+
+h1.bulle { margin: 0; }
+
+.dialogue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 2.6vw, 34px);
+  padding: 0 16px;
+}
+
+.dialogue .bulle { text-align: center; }
+
+.mascotte {
+  flex: 0 0 auto;
+  display: block;
+  pointer-events: none;
+}
+
+/* De nuit, une tenue foncée se perdrait dans le fond : un fin liseré clair. */
+[data-ambiance="nuit"] img.mascotte {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px rgb(255 255 255 / .75));
+}
+
+/* Sur un décor, les cartes doivent être pleines pour rester lisibles. */
+[data-decor] .carte { background: color-mix(in srgb, var(--u-carte) 94%, transparent); }
+[data-decor]:not([data-ambiance="nuit"]) :is(.carte, .bulle) {
+  box-shadow: 0 10px 26px -14px color-mix(in srgb, var(--u-texte) 45%, transparent);
 }
 
 /* La queue de la bulle, pointant vers le personnage (à sa gauche). */

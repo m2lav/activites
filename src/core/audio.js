@@ -21,6 +21,14 @@ let fournisseurVoix = null;   // (texte, options) => Promise, si on passe aux fi
 
 const VOLUME = 0.5;
 
+/*
+   Aucun son ne sort pendant les essais : ni dans un navigateur piloté par un
+   programme, ni quand l'adresse porte ?muet. Les réglages gardent leur valeur,
+   seule la sortie est fermée. Ne pas retirer : un essai lancé en arrière-plan
+   parlerait dans les enceintes de l'ordinateur.
+*/
+const MUET = navigator.webdriver === true || new URLSearchParams(location.search).has('muet');
+
 /* ---- Déblocage ------------------------------------------------------- */
 
 export function estDebloque() { return debloque; }
@@ -38,6 +46,7 @@ const delai = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function debloquer() {
   if (debloque) return true;
   debloque = true;   // posé d'emblée : un échec ne doit pas bloquer les taps suivants
+  if (MUET) return true;
 
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -152,7 +161,7 @@ export function definirFournisseurVoix(fn) { fournisseurVoix = fn; }
  * Résout quand la lecture est terminée (ou tout de suite si le son est coupé).
  */
 export function parler(texte, { debit = 0.92, hauteur = 1.05, cle = null } = {}) {
-  if (!actif || !texte) return Promise.resolve();
+  if (MUET || !actif || !texte) return Promise.resolve();
   if (fournisseurVoix) return fournisseurVoix(texte, { cle });
 
   return new Promise((fini) => {

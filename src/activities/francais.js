@@ -2,7 +2,7 @@
    Moteur des exercices de français.
 
    Une phrase, un mot manquant, trois graphies au choix. La phrase complète
-   est **lue à voix haute**, et un bouton permet de la réentendre.
+   est **lue à voix haute**, et un bouton permet de l'écouter.
 
    C'est tout l'intérêt du dispositif : à l'oral, « imposible » et
    « impossible » se prononcent exactement pareil. Entendre la phrase ne
@@ -21,7 +21,6 @@
 
 import { el } from '../ui/dom.js';
 import * as audio from '../core/audio.js';
-import * as store from '../core/store.js';
 import * as anim from '../core/anim.js';
 import * as retour from '../ui/retour.js';
 import { creerMinuterie } from './minuterie.js';
@@ -70,29 +69,21 @@ export function creerExercice({
        les trois graphies sont à l'écran. Entendre la phrase ne fait que
        donner le mot, pas son orthographe.
 
-       Quand le son est coupé, le bouton le dit et permet de le rallumer d'un
-       seul appui : on ne découvre pas qu'on a raté la lecture après coup.
+       Son coupé, le bouton disparaît : le haut-parleur du bandeau suffit pour
+       le rallumer. Et il ne dit jamais « réécouter » : quand c'est l'iPad
+       lui-même qui est en silencieux, l'application ne peut pas le savoir.
     */
     const ecouter = el('button', {
       class: 'bouton', type: 'button',
       style: { minHeight: '52px', padding: '0 20px', fontSize: '18px' }
-    });
+    }, '🔊 Écouter la phrase');
 
-    function majEcouter() {
-      const actif = audio.estActif();
-      ecouter.textContent = actif ? '🔊 Réécouter la phrase' : '🔇 Activer le son';
-      ecouter.setAttribute('aria-label',
-        actif ? 'Réécouter la phrase' : 'Activer le son');
-    }
+    const majEcouter = () => { ecouter.hidden = !audio.estActif(); };
 
-    ecouter.addEventListener('pointerdown', async () => {
+    ecouter.addEventListener('pointerdown', () => {
       anim.appui(ecouter);
-      if (!audio.estActif()) {
-        audio.silence(false);
-        majEcouter();
-        await store.definirReglage('son_actif', true).catch(() => {});
-      }
       if (q) audio.parler(phraseComplete(q));
+      majEcouter();
     });
     majEcouter();
 

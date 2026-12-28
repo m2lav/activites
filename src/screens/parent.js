@@ -2,7 +2,8 @@
    Espace parent.
 
    Protégé par un code à quatre chiffres, saisi au pavé dessiné — jamais au
-   clavier système. Trois sections : le suivi, les réglages, la sauvegarde.
+   clavier système. Cinq sections : les enfants, le mode test, le suivi, les
+   réglages, la sauvegarde.
 
    Rappel de cadrage : le réglage de la difficulté ne vit PAS ici. Il se fait
    en cours de jeu, à la roue (lot 3). Cet écran ne fait que montrer où en
@@ -80,10 +81,14 @@ export async function creer() {
       class: 'cascade',
       style: { display: 'flex', flexDirection: 'column', gap: '18px' }
     },
+      await sectionEnfants(profils),
       sectionTest(profils),
       await sectionSuivi(profils),
-      await sectionReglages(profils),
-      sectionSauvegarde()
+      await sectionReglages(),
+      sectionSauvegarde(),
+      el('p', {
+        style: { margin: '0', fontSize: '14px', textAlign: 'center', color: 'var(--u-texte-doux)' }
+      }, 'Les personnages et les décors ont été créés avec l’intelligence artificielle de Canva.')
     );
 
     const fermer = el('button', { class: 'bouton', type: 'button' }, '← Retour');
@@ -128,6 +133,95 @@ export async function creer() {
   };
 }
 
+/* ---- Les enfants ------------------------------------------------------ */
+
+const AGE_MIN = 2, AGE_MAX = 12;
+
+/** Prénom, âge et univers de chaque enfant. Tout s'enregistre aussitôt. */
+async function sectionEnfants(profils) {
+  const manifestes = (await Promise.all(UNIVERS.map((id) => manifeste(id).catch(() => null)))).filter(Boolean);
+  return bloc('Les enfants', profils.map((p) => carteEnfant(p, manifestes)));
+}
+
+function carteEnfant(p, manifestes) {
+  const petit = { fontSize: '14px', color: 'var(--u-texte-doux)' };
+
+  const prenom = el('input', {
+    type: 'text', value: p.prenom, maxLength: 20, 'aria-label': 'Prénom',
+    autocomplete: 'off', autocapitalize: 'words', spellcheck: false,
+    style: {
+      font: 'inherit', fontWeight: '700', fontSize: '20px', width: '230px',
+      minHeight: '52px', padding: '0 14px', borderRadius: '14px', color: 'var(--u-texte)',
+      background: 'color-mix(in srgb, var(--u-fond) 55%, transparent)',
+      border: '2px solid color-mix(in srgb, var(--u-texte) 22%, transparent)'
+    }
+  });
+  prenom.addEventListener('input', async () => {
+    const valeur = prenom.value.trim();
+    if (!valeur) return;                 // un prénom vide n'est jamais enregistré
+    p.prenom = valeur;
+    for (const e of document.querySelectorAll('[data-nom-de]')) {
+      if (e.dataset.nomDe === p.id) e.textContent = valeur;
+    }
+    for (const e of document.querySelectorAll('[data-initiale-de]')) {
+      if (e.dataset.initialeDe === p.id) e.textContent = valeur[0];
+    }
+    await store.ecrire('profils', p);
+  });
+  prenom.addEventListener('blur', () => { prenom.value = p.prenom; });
+  prenom.addEventListener('keydown', (e) => { if (e.key === 'Enter') prenom.blur(); });
+
+  const age = el('strong', { style: { minWidth: '68px', textAlign: 'center' } }, `${p.age} ans`);
+  const pas = (delta, signe, libelle) => {
+    const b = el('button', {
+      class: 'bouton', type: 'button', 'aria-label': libelle,
+      style: { width: '52px', minHeight: '52px', padding: '0', borderRadius: '50%', fontSize: '24px' }
+    }, signe);
+    b.addEventListener('pointerdown', async () => {
+      const valeur = Math.min(AGE_MAX, Math.max(AGE_MIN, p.age + delta));
+      anim.appui(b);
+      if (valeur === p.age) return;
+      audio.son('touche');
+      age.textContent = `${valeur} ans`;
+      await store.changerAge(p, valeur);
+    });
+    return b;
+  };
+
+  const choix = manifestes.map((m) => {
+    const b = el('button', {
+      type: 'button', class: 'bouton', dataset: { univers: m.id },
+      style: { minHeight: '48px', padding: '0 16px', fontSize: '15px' }
+    }, `${m.mascotte || ''} ${m.nom}`.trim());
+    b.addEventListener('pointerdown', async () => {
+      anim.appui(b);
+      audio.son('tap');
+      p.univers_prefere = m.id;
+      p.univers_debloques = [...new Set([...(p.univers_debloques || []), m.id])];
+      marquer();
+      await store.ecrire('profils', p);
+    });
+    return b;
+  });
+  const marquer = () => {
+    for (const b of choix) {
+      const oui = b.dataset.univers === p.univers_prefere;
+      b.setAttribute('aria-pressed', String(oui));
+      b.style.background = oui ? 'var(--u-primaire)' : '';
+      b.style.color = oui ? 'var(--u-sur-primaire)' : '';
+    }
+  };
+  marquer();
+
+  return el('div', { class: 'carte', dataset: { enfant: p.id }, style: { display: 'grid', gap: '12px' } },
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' } },
+      prenom,
+      el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' } },
+        pas(-1, '−', 'Un an de moins'), age, pas(1, '+', 'Un an de plus'))),
+    el('div', { style: petit }, 'Son univers :'),
+    el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, ...choix));
+}
+
 /* ---- Mode test -------------------------------------------------------- */
 
 /**
@@ -141,7 +235,7 @@ function sectionTest(profils) {
     const b = el('button', {
       class: 'bouton', type: 'button',
       style: { minHeight: '48px', padding: '0 18px', fontSize: '16px' }
-    }, `▶ ${p.prenom}`);
+    }, '▶ ', el('span', { dataset: { nomDe: p.id } }, p.prenom));
 
     b.addEventListener('pointerdown', async () => {
       anim.appui(b);
@@ -207,9 +301,10 @@ async function sectionSuivi(profils) {
             width: '34px', height: '34px', borderRadius: '50%',
             background: p.couleur, display: 'grid', placeItems: 'center',
             fontWeight: '800', color: '#fff'
-          }
+          },
+          dataset: { initialeDe: p.id }
         }, p.prenom[0]),
-        el('strong', { style: { fontSize: '19px' } }, p.prenom),
+        el('strong', { style: { fontSize: '19px' }, dataset: { nomDe: p.id } }, p.prenom),
         el('span', { style: { marginLeft: 'auto', fontSize: '14px', color: 'var(--u-texte-doux)' } },
           sessions.length
             ? `${pluriel(sessions.length, 'séance')} · ${Math.max(1, Math.round(secondes / 60))} min · ${pluriel(reussites, 'réussite')}`
@@ -268,7 +363,7 @@ function jauge(taux) {
 
 /* ---- Réglages --------------------------------------------------------- */
 
-async function sectionReglages(profils) {
+async function sectionReglages() {
   const contenus = [];
 
   contenus.push(await choixAmbiance());
@@ -305,43 +400,6 @@ async function sectionReglages(profils) {
   zoneCode.appendChild(changer);
   contenus.push(el('div', { class: 'carte', style: { display: 'grid', gap: '10px' } },
     el('strong', {}, 'Code parent'), zoneCode));
-
-  // Univers débloqués, par enfant
-  for (const p of profils) {
-    const pastilles = [];
-    for (const id of UNIVERS) {
-      const m = await manifeste(id).catch(() => null);
-      if (!m) continue;
-
-      const actif = () => (p.univers_debloques || []).includes(id);
-      const b = el('button', {
-        type: 'button', class: 'bouton',
-        style: {
-          minHeight: '46px', padding: '0 14px', fontSize: '14px',
-          borderColor: actif() ? 'var(--u-secondaire)' : 'transparent',
-          opacity: actif() ? '1' : '.45'
-        }
-      }, m.nom);
-
-      b.addEventListener('pointerdown', async () => {
-        anim.appui(b);
-        audio.son('touche');
-        const liste = new Set(p.univers_debloques || []);
-        if (liste.has(id) && liste.size > 1) liste.delete(id); else liste.add(id);
-        p.univers_debloques = [...liste];
-        if (!liste.has(p.univers_prefere)) p.univers_prefere = p.univers_debloques[0];
-        await store.ecrire('profils', p);
-        b.style.borderColor = actif() ? 'var(--u-secondaire)' : 'transparent';
-        b.style.opacity = actif() ? '1' : '.45';
-      });
-      pastilles.push(b);
-    }
-
-    contenus.push(el('div', { class: 'carte', style: { display: 'grid', gap: '10px' } },
-      el('strong', {}, `Univers de ${p.prenom}`),
-      el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, ...pastilles)
-    ));
-  }
 
   return bloc('Réglages', contenus);
 }

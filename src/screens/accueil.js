@@ -44,7 +44,8 @@ export async function creer() {
   appuiLong(roue, () => aller('parent'));
 
   const coin = el('div', {
-    style: { position: 'absolute', top: '0', right: '0', display: 'flex', gap: '10px' }
+    class: 'coin coin--droite',
+    style: { display: 'flex', gap: '10px' }
   }, roue, boutonSilence());
 
   const element = el('div', {

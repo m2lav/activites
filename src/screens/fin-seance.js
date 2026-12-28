@@ -11,6 +11,8 @@ import * as audio from '../core/audio.js';
 import * as anim from '../core/anim.js';
 import { aller, reinitialiserPile } from '../core/router.js';
 import { vider as viderBandeau } from '../ui/bandeau.js';
+import { mascotte } from '../ui/mascotte.js';
+import { personnage } from '../core/univers.js';
 
 export async function creer({ bilan }) {
   viderBandeau();
@@ -40,7 +42,7 @@ export async function creer({ bilan }) {
       display: 'flex', justifyContent: 'space-between', gap: '14px',
       fontSize: '15px', color: 'var(--u-texte-doux)',
       padding: '6px 14px', borderRadius: '10px',
-      background: 'color-mix(in srgb, var(--u-carte) 40%, transparent)'
+      background: 'color-mix(in srgb, var(--u-carte) 88%, transparent)'
     }
   },
     el('span', {}, a.nom),
@@ -70,7 +72,9 @@ export async function creer({ bilan }) {
     style: { textAlign: 'center', margin: '0' }
   }, `Bravo, ${profil.prenom} !`);
 
-  const medaille = el('div', {
+  const medaille = personnage() ? el('div', {
+    style: { display: 'flex', justifyContent: 'center', marginBottom: '8px' }
+  }, mascotte('felicite', 'clamp(150px, 31vh, 270px)')) : el('div', {
     style: {
       fontSize: 'clamp(56px, 9vw, 96px)', lineHeight: '1', textAlign: 'center'
     }

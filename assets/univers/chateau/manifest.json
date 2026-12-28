@@ -16,28 +16,34 @@
       "secondaire": "#b9a3e0",
       "accent": "#e9c37a",
       "texte": "#fdf5fa",
-      "texte-doux": "#c7b2d4"
+      "texte-doux": "#c7b2d4",
+      "sur-primaire": "#2a1f33"
     },
     "jour": {
       "fond": "#fbeef5",
       "fond-2": "#f4ddea",
       "carte": "#ffffff",
-      "primaire": "#c4628e",
+      "primaire": "#b04f7b",
       "secondaire": "#7d63b8",
       "accent": "#c9942f",
       "texte": "#2e1c2a",
-      "texte-doux": "#8a6f80"
+      "texte-doux": "#725a69"
     },
     "papier": {
       "fond": "#f5eee6",
       "fond-2": "#ece0d6",
       "carte": "#fffaf4",
-      "primaire": "#b46b8c",
+      "primaire": "#a1587a",
       "secondaire": "#8073ae",
       "accent": "#c19a4e",
       "texte": "#2f2530",
-      "texte-doux": "#7d7080"
+      "texte-doux": "#685c6b"
     }
+  },
+  "images": {
+    "decor": "decor.webp",
+    "explique": "explique.webp",
+    "felicite": "felicite.webp"
   },
   "sprites": [],
   "sons": {}

@@ -95,10 +95,10 @@ modifier. Voir `etoiles.js` comme patron.
 | La case manquante | logique | effort | 5-12 | 2×2 → 3×3, puis variation des tailles |
 | Le sudoku des formes | logique | effort | 5-12 | 3 à 12 cases à retrouver |
 | La balance | logique | effort | 6-12 | un équilibre, puis deux à enchaîner |
-| Les deux paniers | logique | effort | 4-10 | règles perceptibles → catégorielles |
+| La règle secrète | logique | effort | 7-10 | règles perceptibles → catégorielles |
 | Le code secret | logique | effort | 7-12 | 3 à 5 cases, 3 à 6 couleurs, répétitions |
 | Le labyrinthe | labyrinthe | détente | 3-12 | 5×5 à 17×17, impasses à partir du niveau 3 |
-| Le tangram | logique | détente | 4-12 | 3 à 7 pièces sur 3×3 à 5×5 |
+| Le tangram | logique | détente | 4-12 | 3 à 7 pièces sur 3×3 à 5×5, carré vide, indice à la demande |
 | Les formes | logique | détente | 3-7 | 2 à 6 formes, de plus en plus semblables |
 | Les étoiles | adresse | détente | 3-12 | taille, durée de vie, cadence |
 
@@ -212,6 +212,22 @@ iOS, lui seul sait installer une application). Bouton Partager → faire défile
 Lot 4 : le reste du catalogue (lecture, logique, labyrinthes, tangram, mémoire,
 nœuds, scoutisme, Montessori). Lot 5 : assets définitifs, déclinaison par
 univers, musiques et finition.
+
+## Images des univers (version 15)
+
+- **Origine.** Les personnages et les décors de `assets/univers/` ont été
+  générés avec l'intelligence artificielle de Canva. Chaque fichier en porte la
+  mention dans ses métadonnées : ne pas la retirer, et ne pas présenter ces
+  images comme dessinées à la main.
+- **Contenu d'un univers.** Un décor 4:3 au centre vide, et un personnage en
+  trois poses : `explique`, `felicite`, `encourage` (clé `images` du
+  manifeste). Une pose absente est remplacée par « explique » ; un univers sans
+  image garde son fond uni et son émoji.
+- **Préparation.** Toujours passer par `outils/detourer.py` : il détoure,
+  compresse, garde la mention d'origine et écarte le nom de l'auteur, que
+  l'export de Canva inscrit dans ses fichiers.
+- **Essais muets.** L'application n'émet aucun son dans un navigateur piloté
+  par un programme, ni avec `?muet` dans l'adresse.
 
 ## Règles ajoutées avec la version 14
 

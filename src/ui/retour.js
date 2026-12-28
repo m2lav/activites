@@ -14,6 +14,8 @@
 
 import { el, svg } from './dom.js';
 import { mouvementReduit } from '../core/anim.js';
+import { personnage } from '../core/univers.js';
+import { mascotte } from './mascotte.js';
 
 /*
    Durées d'affichage. Elles sont exportées pour que chaque activité attende
@@ -86,6 +88,9 @@ function espaceLibre(hote) {
     : { cote: 'bas', place: dessous };
 }
 
+/** Pose du personnage qui accompagne chaque visage. */
+const POSES = { sourire: 'felicite', presque: 'encourage', regarde: 'explique' };
+
 function poser(hote, bouche, texte, couleur, duree) {
   if (getComputedStyle(hote).position === 'static') hote.style.position = 'relative';
 
@@ -117,17 +122,21 @@ function poser(hote, bouche, texte, couleur, duree) {
     el('span', {}, texte || '')
   );
 
+  // Le personnage n'entre en scène que s'il a la place d'être vu en entier.
+  const taille = Math.round(Math.min(place - 8, 230));
+  const compagnon = taille >= 120 && personnage() ? mascotte(POSES[bouche], `${taille}px`) : null;
+
   const voile = el('div', {
     dataset: { retour: bouche },
     role: 'status',
     style: {
       position: 'absolute', left: '0', right: '0', zIndex: '20',
       [cote === 'haut' ? 'top' : 'bottom']: '2px',
-      height: `${Math.max(hauteur, Math.min(place, 190))}px`,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      height: `${Math.max(hauteur, compagnon ? taille + 4 : Math.min(place, 190))}px`,
+      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '26px',
       pointerEvents: 'none'
     }
-  }, pastille);
+  }, compagnon, pastille);
 
   hote.appendChild(voile);
 

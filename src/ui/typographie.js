@@ -15,6 +15,8 @@ const INSECABLE = '\u00A0';
 export function soigner(texte) {
   return texte
     .replace(/([A-Za-zÀ-ÿœŒ])'(?=[A-Za-zÀ-ÿœŒ«])/g, '$1’')
+    // « veux-tu » ne se coupe pas en fin de ligne : trait d'union insécable.
+    .replace(/-(?=(?:t-)?(?:tu|vous|nous|ils?|elles?|on)(?![A-Za-zÀ-ÿ]))/g, '\u2011')
     .replace(/\bIer\b/g, 'Iᵉʳ')
     .replace(/ +([!?;])/g, `${FINE}$1`)
     .replace(/ +:(?=\s|$)/g, `${INSECABLE}:`)

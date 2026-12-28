@@ -25,6 +25,7 @@ export const AMBIANCES = [
 
 const cache = new Map();
 let actif = null;
+let manifesteActif = null;
 let ambiance = 'nuit';
 
 export function universActif() { return actif; }
@@ -53,6 +54,40 @@ export function palette(m, a = ambiance) {
   return m?.ambiances?.[a] || m?.ambiances?.nuit || m?.palette || {};
 }
 
+/*
+   Images d'un univers (toutes facultatives) : `decor` pour le fond d'écran,
+   et le personnage en trois poses, `explique`, `felicite` et `encourage`.
+   Une pose absente est remplacée par « explique » ; un univers sans image
+   garde son fond uni et son émoji.
+*/
+const adresse = (m, fichier) =>
+  new URL(`./assets/univers/${m.id}/${fichier}`, document.baseURI).href;
+
+/** Adresse du personnage de l'univers actif dans la pose voulue, ou null. */
+export function personnage(pose = 'explique') {
+  const im = manifesteActif?.images;
+  const fichier = im?.[pose] || im?.explique;
+  return fichier ? adresse(manifesteActif, fichier) : null;
+}
+
+/** L'émoji de l'univers actif, quand il n'a pas encore de personnage dessiné. */
+export function emoji() { return manifesteActif?.mascotte || '🙂'; }
+
+/** Pose le décor et charge d'avance les poses, pour qu'elles s'affichent sans délai. */
+function poserImages(m) {
+  const racine = document.documentElement;
+  if (m.images?.decor) {
+    racine.style.setProperty('--u-decor', `url("${adresse(m, m.images.decor)}")`);
+    racine.dataset.decor = m.id;
+  } else {
+    racine.style.removeProperty('--u-decor');
+    delete racine.dataset.decor;
+  }
+  for (const [role, fichier] of Object.entries(m.images || {})) {
+    if (role !== 'decor') new Image().src = adresse(m, fichier);
+  }
+}
+
 /** Applique la palette et la typographie à toute l'interface. */
 export async function appliquer(id = actif, a = ambiance) {
   ambiance = a;
@@ -69,6 +104,8 @@ export async function appliquer(id = actif, a = ambiance) {
   const r = document.documentElement.style;
   const p = palette(m, a);
   for (const [cle, valeur] of Object.entries(p)) r.setProperty(`--u-${cle}`, valeur);
+  // Certaines palettes ont une couleur principale trop claire pour du texte blanc.
+  r.setProperty('--u-sur-primaire', p['sur-primaire'] || '#ffffff');
 
   if (m.police?.titre) r.setProperty('--u-police-titre', m.police.titre);
   if (m.police?.texte) r.setProperty('--u-police-texte', m.police.texte);
@@ -80,6 +117,8 @@ export async function appliquer(id = actif, a = ambiance) {
   if (meta && p.fond) meta.setAttribute('content', p.fond);
 
   actif = id;
+  manifesteActif = m;
+  poserImages(m);
   return m;
 }
 

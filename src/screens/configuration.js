@@ -84,7 +84,7 @@ export async function creer() {
       el('p', {
         class: 'sous-titre',
         style: { textAlign: 'center', maxWidth: '46ch', margin: '0 auto' }
-      }, 'Cette page ne se remplit qu’une seule fois. Les prénoms et les âges restent sur cet appareil : ils ne sont envoyés nulle part.'),
+      }, 'Vous pourrez tout modifier plus tard dans l’espace parent. Les prénoms et les âges restent sur cet appareil : ils ne sont envoyés nulle part.'),
       rangee,
       el('div', {
         style: { display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }

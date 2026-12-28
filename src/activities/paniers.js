@@ -27,7 +27,7 @@ export const meta = {
   type: 'logique',
   categorie: 'effort',
   domaine: "logique",
-  ages: [4, 10],
+  ages: [7, 10],       // deviner une règle cachée : trop abstrait avant
   duree: 80,
   consigne: 'Le panier suit une règle secrète. Observe les exemples, puis range chaque dessin : panier ou caisse ?'
 };
