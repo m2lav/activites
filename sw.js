@@ -16,7 +16,7 @@
    purger proprement les anciens caches.
    ========================================================================= */
 
-const VERSION = 'v17';
+const VERSION = 'v18';
 const CACHE = `activites-${VERSION}`;
 
 const SOCLE = [
@@ -85,11 +85,27 @@ const SOCLE = [
   './src/activities/minuterie.js',
   './src/activities/tirage.js',
   './assets/univers/mer/manifest.json',
+  './assets/univers/mer/decor.webp',
+  './assets/univers/mer/explique.webp',
+  './assets/univers/mer/felicite.webp',
+  './assets/univers/mer/encourage.webp',
   './assets/univers/pompiers/manifest.json',
   './assets/univers/police/manifest.json',
+  './assets/univers/police/decor.webp',
+  './assets/univers/police/explique.webp',
+  './assets/univers/police/felicite.webp',
+  './assets/univers/police/encourage.webp',
   './assets/univers/chateau/manifest.json',
   './assets/univers/dinosaures/manifest.json',
+  './assets/univers/dinosaures/decor.webp',
+  './assets/univers/dinosaures/explique.webp',
+  './assets/univers/dinosaures/felicite.webp',
+  './assets/univers/dinosaures/encourage.webp',
   './assets/univers/louveteaux/manifest.json',
+  './assets/univers/louveteaux/decor.webp',
+  './assets/univers/louveteaux/explique.webp',
+  './assets/univers/louveteaux/felicite.webp',
+  './assets/univers/louveteaux/encourage.webp',
   './assets/univers/pompiers/decor.webp',
   './assets/univers/pompiers/explique.webp',
   './assets/univers/pompiers/felicite.webp',

@@ -27,7 +27,7 @@
       "secondaire": "#a8830a",
       "accent": "#8a5a2b",
       "texte": "#1c2416",
-      "texte-doux": "#62705a"
+      "texte-doux": "#5b6853"
     },
     "papier": {
       "fond": "#f2eddc",
@@ -37,8 +37,14 @@
       "secondaire": "#ad8b13",
       "accent": "#8a5a2b",
       "texte": "#262a1c",
-      "texte-doux": "#6e7058"
+      "texte-doux": "#61634d"
     }
+  },
+  "images": {
+    "decor": "decor.webp",
+    "explique": "explique.webp",
+    "felicite": "felicite.webp",
+    "encourage": "encourage.webp"
   },
   "sprites": [],
   "sons": {}

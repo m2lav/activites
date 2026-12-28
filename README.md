@@ -229,15 +229,19 @@ univers, musiques et finition.
 
 ## Images des univers (version 15)
 
-- **Origine.** Les personnages et les décors de `assets/univers/` ont été
-  générés avec l'intelligence artificielle de Canva. Chaque fichier en porte la
+- **Origine.** Les personnages et les décors des pompiers et des princesses
+  (`assets/univers/pompiers` et `chateau`) ont été générés avec l'intelligence artificielle de Canva. Chaque fichier en porte la
   mention dans ses métadonnées : ne pas la retirer, et ne pas présenter ces
   images comme dessinées à la main.
+- **Quatre univers dessinés par le code (version 18).** Police, dinosaures, mer
+  et louveteaux viennent de `outils/dessins-personnages.mjs` et
+  `outils/dessins-decors.mjs`, écrits par Claude. Un même squelette porte les
+  trois poses ; pour changer une tenue, on modifie le script, jamais l'image.
 - **Contenu d'un univers.** Un décor 4:3 au centre vide, et un personnage en
   trois poses : `explique`, `felicite`, `encourage` (clé `images` du
   manifeste). Une pose absente est remplacée par « explique » ; un univers sans
   image garde son fond uni et son émoji.
-- **Préparation.** Toujours passer par `outils/detourer.py` : il détoure,
+- **Préparation des images de Canva.** Toujours passer par `outils/detourer.py` : il détoure,
   compresse, garde la mention d'origine et écarte le nom de l'auteur, que
   l'export de Canva inscrit dans ses fichiers.
 - **Essais muets.** L'application n'émet aucun son dans un navigateur piloté

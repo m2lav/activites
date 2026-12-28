@@ -88,7 +88,7 @@ export async function creer() {
       sectionSauvegarde(),
       el('p', {
         style: { margin: '0', fontSize: '14px', textAlign: 'center', color: 'var(--u-texte-doux)' }
-      }, 'Les personnages et les décors ont été créés avec l’intelligence artificielle de Canva.')
+      }, 'Les personnages et les décors ont été créés avec l’intelligence artificielle : celle de Canva pour les pompiers et les princesses, Claude pour les autres.')
     );
 
     const fermer = el('button', { class: 'bouton', type: 'button' }, '← Retour');

@@ -12,7 +12,7 @@
       "fond": "#0a2135",
       "fond-2": "#0f3350",
       "carte": "#15466a",
-      "primaire": "#1c7ed6",
+      "primaire": "#1a76c9",
       "secondaire": "#38d9a9",
       "accent": "#e8d5a3",
       "texte": "#f4fbff",
@@ -26,7 +26,7 @@
       "secondaire": "#0ea47f",
       "accent": "#d99a2b",
       "texte": "#0d2a3d",
-      "texte-doux": "#5b7a8c"
+      "texte-doux": "#4b6a7c"
     },
     "papier": {
       "fond": "#f3ece0",
@@ -36,8 +36,14 @@
       "secondaire": "#3f8f76",
       "accent": "#c28b3a",
       "texte": "#2b2418",
-      "texte-doux": "#7a6f5d"
+      "texte-doux": "#6c6251"
     }
+  },
+  "images": {
+    "decor": "decor.webp",
+    "explique": "explique.webp",
+    "felicite": "felicite.webp",
+    "encourage": "encourage.webp"
   },
   "sprites": [],
   "sons": {}

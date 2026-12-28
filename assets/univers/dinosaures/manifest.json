@@ -16,17 +16,18 @@
       "secondaire": "#f76707",
       "accent": "#d3ab3c",
       "texte": "#f4fbf5",
-      "texte-doux": "#a8c4ad"
+      "texte-doux": "#a8c4ad",
+      "sur-primaire": "#07170c"
     },
     "jour": {
       "fond": "#eef7ec",
       "fond-2": "#dcecd7",
       "carte": "#ffffff",
-      "primaire": "#2a8a3d",
+      "primaire": "#28843b",
       "secondaire": "#e05a00",
       "accent": "#b8912a",
       "texte": "#14251a",
-      "texte-doux": "#5f7a63"
+      "texte-doux": "#536c57"
     },
     "papier": {
       "fond": "#f2efe1",
@@ -36,8 +37,14 @@
       "secondaire": "#c4571a",
       "accent": "#a98b2e",
       "texte": "#262b1d",
-      "texte-doux": "#6f7560"
+      "texte-doux": "#606653"
     }
+  },
+  "images": {
+    "decor": "decor.webp",
+    "explique": "explique.webp",
+    "felicite": "felicite.webp",
+    "encourage": "encourage.webp"
   },
   "sprites": [],
   "sons": {}
